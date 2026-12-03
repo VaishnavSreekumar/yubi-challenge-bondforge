@@ -6,6 +6,11 @@ import os
 
 from hypothesis import HealthCheck, settings
 
+try:
+    import QuantLib  # noqa: F401
+except ImportError:
+    collect_ignore_glob = ["oracle/*"]
+
 settings.register_profile(
     "ci",
     derandomize=True,
