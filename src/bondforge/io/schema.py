@@ -100,10 +100,13 @@ class DayCount(StrEnum):
 
     THIRTY_360 = "30/360"
     THIRTY_E_360 = "30E/360"
+    THIRTY_E_360_ISDA = "30E/360_ISDA"
     ACT_360 = "ACT/360"
+    ACT_364 = "ACT/364"
     ACT_365F = "ACT/365F"
     ACT_ACT_ICMA = "ACT/ACT_ICMA"
     ACT_ACT_ISDA = "ACT/ACT_ISDA"
+    ACT_ACT_IN_CORP = "ACT/ACT_IN_CORP"
 
 
 class BusinessDayConvention(StrEnum):
@@ -112,7 +115,9 @@ class BusinessDayConvention(StrEnum):
     FOLLOWING = "following"
     MODIFIED_FOLLOWING = "modified_following"
     PRECEDING = "preceding"
+    MODIFIED_PRECEDING = "modified_preceding"
     UNADJUSTED = "unadjusted"
+    SEBI_CORP = "sebi_corp"
 
 
 class StubType(StrEnum):

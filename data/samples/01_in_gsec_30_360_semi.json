@@ -8,7 +8,7 @@
   "coupon_type": "fixed",
   "coupon_rate": "0.0718",
   "frequency": "semi-annual",
-  "day_count": "30/360",
+  "day_count": "30E/360",
   "business_day_convention": "following",
   "calendar": "IN_MUMBAI",
   "end_of_month": false,
