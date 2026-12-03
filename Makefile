@@ -7,8 +7,10 @@ run:
 	echo "[bondforge] Building Docker image $(IMAGE_NAME)..."; \
 	docker build -t $(IMAGE_NAME) . && \
 	mkdir -p artifacts && \
-	echo "[bondforge] Running pipeline on data/samples -> artifacts/..."; \
+	echo "[bondforge] Running pipeline on data/samples -> artifacts/..." && \
 	docker run --rm \
+		--user "$$(id -u):$$(id -g)" \
+		-e HOME=/tmp \
 		-v "$(CURDIR)/data:/app/data:ro" \
 		-v "$(CURDIR)/artifacts:/app/artifacts" \
 		$(IMAGE_NAME) run --input data/samples --out artifacts/; \

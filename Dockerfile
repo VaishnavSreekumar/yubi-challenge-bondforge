@@ -13,7 +13,8 @@ ENV UV_COMPILE_BYTECODE=1 \
 COPY pyproject.toml uv.lock README.md LICENSE ./
 COPY src ./src
 
-RUN uv sync --frozen --no-dev --no-editable
+RUN uv sync --frozen --no-dev --no-editable && \
+    chmod -R a+rX /app/.venv
 
 
 FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS runtime
@@ -23,10 +24,11 @@ RUN groupadd --system bondforge && \
 
 WORKDIR /app
 
-COPY --from=builder /app/.venv /app/.venv
-COPY data ./data
+COPY --from=builder --chown=bondforge:bondforge /app/.venv /app/.venv
+COPY --chown=bondforge:bondforge data ./data
 
-RUN mkdir -p /app/artifacts && chown -R bondforge:bondforge /app
+RUN chmod -R a+rX /app/data && \
+    install -d -m 0755 -o bondforge -g bondforge /app/artifacts
 
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1 \

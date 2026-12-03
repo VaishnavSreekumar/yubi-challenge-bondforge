@@ -57,6 +57,12 @@ jobs:
             exit 1
           fi
           test -f artifacts/validated_term_sheets.json
+          for f in artifacts/*; do
+            test -s "$f"
+            owner=$(stat -c '%U' "$f")
+            echo "$f owner=$owner"
+            test "$owner" = "$USER"
+          done
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4

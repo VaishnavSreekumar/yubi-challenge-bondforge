@@ -44,6 +44,16 @@ def test_cli_run_rejects_malformed_input_without_traceback(tmp_path: Path) -> No
     assert "Traceback" not in result.output
 
 
+def test_cli_run_unwritable_output_exits_two_without_traceback(tmp_path: Path) -> None:
+    not_a_dir = tmp_path / "occupied_file"
+    not_a_dir.write_text("blocker", encoding="utf-8")
+
+    result = runner.invoke(app, ["run", "--input", str(SAMPLES_DIR), "--out", str(not_a_dir)])
+    assert result.exit_code == 2
+    assert "error: cannot write to" in result.output
+    assert "Traceback" not in result.output
+
+
 def test_cli_stub_commands_exit_zero() -> None:
     for cmd in ("price", "bench", "report"):
         res = runner.invoke(app, [cmd])

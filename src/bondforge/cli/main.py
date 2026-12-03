@@ -17,6 +17,7 @@ app = typer.Typer(
     help="BondForge: Deterministic, high-precision bond pricing engine.",
     no_args_is_help=True,
     add_completion=False,
+    pretty_exceptions_enable=False,
 )
 
 
@@ -38,7 +39,6 @@ def run_pipeline(
         typer.echo(f"ERROR: {exc}", err=True)
         raise typer.Exit(code=1) from None
 
-    out_dir.mkdir(parents=True, exist_ok=True)
     records = [
         {
             "source_file": path.name,
@@ -53,7 +53,19 @@ def run_pipeline(
     }
     serialized = json.dumps(payload, indent=2, sort_keys=True) + "\n"
     output_file = out_dir / "validated_term_sheets.json"
-    output_file.write_text(serialized, encoding="utf-8")
+
+    try:
+        out_dir.mkdir(parents=True, exist_ok=True)
+        output_file.write_text(serialized, encoding="utf-8")
+    except OSError as exc:
+        reason = exc.strerror or str(exc)
+        typer.echo(
+            f"error: cannot write to {out_dir}/ ({reason}). "
+            "Check that the output directory is writable.",
+            err=True,
+        )
+        raise typer.Exit(code=2) from None
+
     digest = hashlib.sha256(serialized.encode("utf-8")).hexdigest()
 
     typer.echo(f"BondForge v{__version__} — validated {len(records)} term sheet(s):")
