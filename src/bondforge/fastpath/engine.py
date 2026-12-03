@@ -479,21 +479,64 @@ def price_batch(
     calendar: BusinessCalendar,
     *,
     workers: int = 1,
+    chunk_size: int | None = None,
 ) -> BatchPriceResult:
-    """Price N bonds via vectorized fastpath with explicit fallback and optional multiprocessing."""
+    """Price N bonds via vectorized fastpath with optional chunked streaming & multiprocessing."""
     n = len(sheets)
     y_arr = np.asarray(yields, dtype=np.float64)
     settles = (
         [settlement_dates] * n if isinstance(settlement_dates, date) else list(settlement_dates)
     )
+    if chunk_size is not None and chunk_size > 0 and n > chunk_size and workers <= 1:
+        dirty = np.zeros(n, dtype=np.float64)
+        clean = np.zeros(n, dtype=np.float64)
+        accrued = np.zeros(n, dtype=np.float64)
+        dirty_pct = np.zeros(n, dtype=np.float64)
+        clean_pct = np.zeros(n, dtype=np.float64)
+        mac_dur = np.zeros(n, dtype=np.float64)
+        mod_dur = np.zeros(n, dtype=np.float64)
+        conv = np.zeros(n, dtype=np.float64)
+        dv01 = np.zeros(n, dtype=np.float64)
+        fast_total = 0
+        fb_total = 0
+        for start in range(0, n, chunk_size):
+            end = min(n, start + chunk_size)
+            c_batch = build_fast_batch(sheets[start:end], settles[start:end], calendar)
+            part = price_prepared_batch(c_batch, y_arr[start:end])
+            dirty[start:end] = part.dirty_price
+            clean[start:end] = part.clean_price
+            accrued[start:end] = part.accrued_interest
+            dirty_pct[start:end] = part.dirty_pct
+            clean_pct[start:end] = part.clean_pct
+            mac_dur[start:end] = part.macaulay_duration
+            mod_dur[start:end] = part.modified_duration
+            conv[start:end] = part.convexity
+            dv01[start:end] = part.dv01
+            fast_total += part.fast_count
+            fb_total += part.reference_fallback_count
+        return BatchPriceResult(
+            dirty_price=dirty,
+            clean_price=clean,
+            accrued_interest=accrued,
+            dirty_pct=dirty_pct,
+            clean_pct=clean_pct,
+            macaulay_duration=mac_dur,
+            modified_duration=mod_dur,
+            convexity=conv,
+            dv01=dv01,
+            fast_count=fast_total,
+            reference_fallback_count=fb_total,
+            fast_pct=(100.0 * fast_total / n) if n > 0 else 100.0,
+        )
+
     if workers <= 1 or n < workers:
         batch = build_fast_batch(sheets, settles, calendar)
         return price_prepared_batch(batch, y_arr)
 
-    chunk_size = (n + workers - 1) // workers
+    mp_chunk = (n + workers - 1) // workers
     tasks = []
-    for start in range(0, n, chunk_size):
-        end = min(n, start + chunk_size)
+    for start in range(0, n, mp_chunk):
+        end = min(n, start + mp_chunk)
         tasks.append(
             (list(sheets[start:end]), y_arr[start:end].tolist(), settles[start:end], calendar)
         )

@@ -1,5 +1,8 @@
 # BondForge
 
+![Coverage](https://img.shields.io/badge/coverage-%E2%89%A590%25-brightgreen)
+![Python](https://img.shields.io/badge/python-3.12-blue)
+
 Deterministic, high-precision bond pricing engine for the **Yubi Engineering Campus Challenge (Problem 1)**.
 
 ## Quick Start (One Command)

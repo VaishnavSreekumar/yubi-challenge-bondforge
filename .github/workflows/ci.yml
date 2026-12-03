@@ -33,14 +33,68 @@ jobs:
       - name: Mypy strict
         run: uv run mypy --strict src tests
 
-      - name: Pytest full suite (deterministic CI Hypothesis profile)
+      - name: Pytest default suite with >= 90% coverage
         env:
           HYPOTHESIS_PROFILE: ci
-        run: uv run pytest --cov=bondforge
+        run: uv run pytest -m "not oracle and not stress" --cov=bondforge --cov-report=xml:artifacts/coverage.xml --cov-fail-under=90
+
+      - name: Upload coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: bondforge-coverage
+          path: artifacts/coverage.xml
+
+  oracle:
+    name: QuantLib Differential Oracle
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.13.12"
+          enable-cache: true
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Install dependencies + test-oracle
+        run: uv sync --frozen --group test-oracle
+
+      - name: Run QuantLib parity suite
+        run: uv run pytest -m oracle -v
+
+      - name: Upload parity.json
+        uses: actions/upload-artifact@v4
+        with:
+          name: bondforge-parity
+          path: artifacts/parity.json
+
+  stress:
+    name: 1M Fastpath & 50k Reference Stress
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.13.12"
+          enable-cache: true
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Run stress suite
+        run: uv run pytest -m stress -v
 
   e2e:
     name: End-to-End Docker (make run)
-    needs: verify
+    needs: [verify, oracle, stress]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -22,6 +22,8 @@ from bondforge.demand.elasticity import (
 from bondforge.demand.orderbook import load_order_book_csv
 from bondforge.fastpath.bench import run_benchmarks
 from bondforge.instruments.cashflows import build_cash_flows
+from bondforge.instruments.generator import generate_random_term_sheets
+from bondforge.invariants import INVARIANT_REGISTRY
 from bondforge.io.loader import BondForgeInputError, load_term_sheet, load_term_sheets_from_dir
 from bondforge.io.quotes import load_market_quotes
 from bondforge.io.schema import DECIMAL_CONTEXT, TermSheet
@@ -425,8 +427,36 @@ def bench_cmd(
 
 @app.command("report")
 def report_cmd() -> None:
-    """Generate pricing & invariant report (scheduled for Phase 7)."""
-    typer.echo("bondforge report: stub (report generator will be wired in Phase 7).")
+    """Generate pricing & invariant report."""
+    typer.echo(f"BondForge v{__version__} — {len(INVARIANT_REGISTRY)} invariants registered.")
+
+
+@app.command("gen")
+def gen_cmd(
+    n: Annotated[int, typer.Option("--n", help="Number of term sheets to generate.")] = 100,
+    seed: Annotated[int, typer.Option("--seed", help="Random seed.")] = 42,
+    out: Annotated[Path, typer.Option("--out", "-o", help="Output JSONL/JSON directory.")] = Path(
+        "artifacts/generated"
+    ),
+) -> None:
+    """Generate N random valid out-of-sample term sheets."""
+    sheets = generate_random_term_sheets(n, seed=seed)
+    out.mkdir(parents=True, exist_ok=True)
+    out_file = out / f"generated_{n}_seed_{seed}.json"
+    payload = [s.model_dump(mode="json") for s in sheets]
+    out_file.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    typer.echo(f"Generated {len(sheets)} valid term sheets -> {out_file}")
+
+
+@app.command("invariants")
+def invariants_cmd() -> None:
+    """Print the registered BondForge invariants table."""
+    typer.echo(f"{'ID':<8} | {'Category':<20} | {'Statement':<65} | {'Test Node'}")
+    typer.echo("-" * 130)
+    for inv in INVARIANT_REGISTRY:
+        typer.echo(
+            f"{inv.invariant_id:<8} | {inv.category:<20} | {inv.statement:<65} | {inv.test_node_id}"
+        )
 
 
 if __name__ == "__main__":

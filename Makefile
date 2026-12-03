@@ -24,7 +24,7 @@ verify:
 	uv run ruff check .
 	uv run ruff format --check .
 	uv run mypy --strict src tests
-	HYPOTHESIS_PROFILE=ci uv run pytest
+	HYPOTHESIS_PROFILE=ci uv run pytest -m "not stress" --cov=bondforge --cov-report=xml:artifacts/coverage.xml --cov-fail-under=90
 
 bench:
 	uv run bondforge bench --out artifacts/benchmarks.json --md benchmarks/RESULTS.md

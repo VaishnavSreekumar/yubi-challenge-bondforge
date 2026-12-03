@@ -47,6 +47,10 @@ warn_unused_configs = true
 disallow_untyped_defs = true
 plugins = ["pydantic.mypy"]
 
+[[tool.mypy.overrides]]
+module = ["QuantLib", "QuantLib.*"]
+ignore_missing_imports = true
+
 [tool.pydantic-mypy]
 init_forbid_extra = true
 init_typed = true
@@ -65,4 +69,6 @@ testpaths = ["tests"]
 addopts = "-q"
 markers = [
     "slow: calibration and stress tests",
+    "oracle: QuantLib differential parity tests",
+    "stress: 1M fastpath and 50k reference stress tests",
 ]

@@ -256,6 +256,12 @@ def run_benchmarks(
             ),
             f"- **Reference baseline:** {payload['reference_baseline_methodology']}",
             (
+                "- **Use-case framing:** The cash-flow matrix is built once per term sheet "
+                "and cached by term-sheet hash; the fast path reprices on each market tick. "
+                "Pricing-only throughput is therefore the steady-state metric, while "
+                "end-to-end throughput (cache build + pricing) is the cold-start metric."
+            ),
+            (
                 f"- **Peak memory (`tracemalloc`, N={mem_n:,}):** "
                 f"`{mem_info['peak_mb_measured']:.2f} MB` "
                 f"(`{mem_info['peak_mb_per_1m_bonds']:.2f} MB` per 1M bonds)"
