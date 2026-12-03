@@ -130,25 +130,30 @@ def compute_elasticity(
     ).reshape(n_resamples, n_levels)
     cum_samples = np.cumsum(lvl_lots, axis=1)
     present_masks = lvl_lots > 0.0
+    counts = np.count_nonzero(present_masks, axis=1)
+    valid_rows = counts >= 3
+    skipped = int(n_resamples - int(np.count_nonzero(valid_rows)))
 
-    boot_eps: list[float] = []
-    skipped = 0
-    for r in range(n_resamples):
-        present = present_masks[r]
-        if int(np.count_nonzero(present)) < 3:
-            skipped += 1
-            continue
-        x_s = log_p_levels[present]
-        y_s = np.log(cum_samples[r, present])
-        dx = x_s - float(np.mean(x_s))
-        denom = float(np.dot(dx, dx))
-        if denom <= 0.0:
-            skipped += 1
-            continue
-        boot_eps.append(float(np.dot(dx, y_s - float(np.mean(y_s))) / denom))
-
-    if not boot_eps:
+    if not np.any(valid_rows):
         raise InsufficientDemandLevelsError("all bootstrap resamples were degenerate (< 3 levels)")
+
+    m_v = present_masks[valid_rows]
+    c_v = counts[valid_rows].astype(np.float64)[:, None]
+    log_cum_v = np.log(np.where(m_v, cum_samples[valid_rows], 1.0))
+
+    x_mat = np.broadcast_to(log_p_levels, m_v.shape)
+    x_mean = np.where(m_v, x_mat, 0.0).sum(axis=1, keepdims=True) / c_v
+    y_mean = np.where(m_v, log_cum_v, 0.0).sum(axis=1, keepdims=True) / c_v
+
+    dx = np.where(m_v, x_mat - x_mean, 0.0)
+    dy = np.where(m_v, log_cum_v - y_mean, 0.0)
+    denom = (dx * dx).sum(axis=1)
+    nonzero_denom = denom > 0.0
+    skipped += int(denom.shape[0] - int(np.count_nonzero(nonzero_denom)))
+    if not np.any(nonzero_denom):
+        raise InsufficientDemandLevelsError("all bootstrap resamples had zero price variance")
+
+    boot_eps = (dx[nonzero_denom] * dy[nonzero_denom]).sum(axis=1) / denom[nonzero_denom]
 
     ci_low, ci_high = (float(v) for v in np.percentile(boot_eps, [2.5, 97.5]))
     ci_reliable = (skipped / n_resamples) <= 0.05

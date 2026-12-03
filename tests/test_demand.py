@@ -198,7 +198,7 @@ def test_elasticity_guards_non_positive_yield_and_degenerate_levels() -> None:
 
 @pytest.mark.slow
 def test_constant_elasticity_calibration_200_trials() -> None:
-    """200-trial calibration: 95% bootstrap CI recovers known elasticity in >= 90% of trials."""
+    """200-trial calibration: 95% CI coverage in [0.90, 0.99] and wrong-value power <= 0.20."""
     sheet = _ref_bond()
     settle = date(2026, 12, 2)
     flows = build_cash_flows(sheet, NONE_CAL)
@@ -206,29 +206,32 @@ def test_constant_elasticity_calibration_200_trials() -> None:
     true_e = -3.5
     yield_grid = [
         DECIMAL_CONTEXT.add(
-            Decimal("0.0650"), DECIMAL_CONTEXT.multiply(Decimal(i), Decimal("0.0005"))
+            Decimal("0.0600"), DECIMAL_CONTEXT.multiply(Decimal(i), Decimal("0.00125"))
         )
-        for i in range(16)
+        for i in range(17)
     ]
     # Price yield grid ONCE in Decimal and reuse across all 200 trials
     p_cache = {y: price_from_yield(sheet, flows, y, settle).dirty_price for y in yield_grid}
 
     n_trials = 200
-    covered = 0
+    ests: list[float] = []
+    widths: list[float] = []
+    cov_true = 0
+    cov_wrong_25 = 0
+    cov_wrong_50 = 0
     for trial in range(n_trials):
         bids, _ = generate_constant_elasticity_bids(
             sheet,
             flows,
             settle,
             elasticity=true_e,
-            scale_a=1e12,
+            n_investors=2500,
+            mean_lots=20.0,
             yield_grid=yield_grid,
-            bids_per_level=10,
-            noise_std=0.05,
             seed=1000 + trial,
             price_cache=p_cache,
         )
-        ob = OrderBook(isin=sheet.isin, settlement_date=settle, issue_lots=50000, bids=bids)
+        ob = OrderBook(isin=sheet.isin, settlement_date=settle, issue_lots=20000, bids=bids)
         bb = allocate_book(ob, sheet, flows, price_cache=p_cache)
         el = compute_elasticity(
             ob.bids,
@@ -241,12 +244,27 @@ def test_constant_elasticity_calibration_200_trials() -> None:
             n_resamples=2000,
             seed=2000 + trial,
         )
+        ests.append(el.point_price_elasticity)
+        widths.append(el.ci_95_high - el.ci_95_low)
         if el.ci_95_low <= true_e <= el.ci_95_high:
-            covered += 1
+            cov_true += 1
+        if el.ci_95_low <= (true_e + 0.25) <= el.ci_95_high:
+            cov_wrong_25 += 1
+        if el.ci_95_low <= (true_e + 0.50) <= el.ci_95_high:
+            cov_wrong_50 += 1
 
-    coverage = covered / n_trials
-    print(f"\n[calibration] 200-trial 95% CI empirical coverage: {coverage:.3f} ({covered}/200)")
-    assert coverage >= 0.90
+    coverage = cov_true / n_trials
+    power_25 = cov_wrong_25 / n_trials
+    power_50 = cov_wrong_50 / n_trials
+    mean_est = float(np.mean(ests))
+    median_width = float(np.median(widths))
+    print(
+        f"\n[calibration] mean={mean_est:.4f} bias={mean_est - true_e:.4f} "
+        f"median_width={median_width:.4f} cov(true)={coverage:.3f} "
+        f"cov(+0.25)={power_25:.3f} cov(+0.50)={power_50:.3f}"
+    )
+    assert 0.90 <= coverage <= 0.99
+    assert power_50 <= 0.20
 
 
 _PROP_PRICE_CACHE: dict[Decimal, Decimal] = {}
