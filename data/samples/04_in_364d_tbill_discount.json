@@ -1,0 +1,18 @@
+{
+  "issuer": "Illustrative Sovereign Treasury Bill (364-Day)",
+  "isin": "IN9900000047",
+  "currency": "INR",
+  "face_value": "100",
+  "issue_date": "2026-01-08",
+  "maturity_date": "2027-01-07",
+  "coupon_type": "discount-bill",
+  "frequency": "zero",
+  "day_count": "ACT/365F",
+  "business_day_convention": "following",
+  "calendar": "IN_MUMBAI",
+  "end_of_month": false,
+  "stub_type": "none",
+  "settlement_lag": 1,
+  "illustrative": true,
+  "notes": "ILLUSTRATIVE SAMPLE ONLY — NOT A REAL SECURITY. 364-day discount Treasury bill."
+}

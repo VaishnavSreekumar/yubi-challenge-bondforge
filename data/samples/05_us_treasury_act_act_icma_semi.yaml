@@ -1,0 +1,18 @@
+# ILLUSTRATIVE SAMPLE ONLY — NOT A REAL SECURITY.
+issuer: "Illustrative US Treasury Benchmark Note"
+isin: "US9900000053"
+currency: "USD"
+face_value: "1000"
+issue_date: 2024-05-15
+maturity_date: 2034-05-15
+coupon_type: "fixed"
+coupon_rate: 0.04375
+frequency: "semi-annual"
+day_count: "ACT/ACT_ICMA"
+business_day_convention: "following"
+calendar: "US_NYSE"
+end_of_month: true
+stub_type: "none"
+settlement_lag: 1
+illustrative: true
+notes: "ILLUSTRATIVE SAMPLE ONLY — NOT A REAL SECURITY. US Treasury style ACT/ACT_ICMA semi-annual note."

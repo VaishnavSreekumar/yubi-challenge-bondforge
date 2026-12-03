@@ -1,0 +1,16 @@
+.git/
+.gitignore
+.gitattributes
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+artifacts/
+__pycache__/
+*.py[cod]
+.coverage
+coverage.xml
+htmlcov/
+dist/
+build/

@@ -1,0 +1,19 @@
+{
+  "issuer": "Illustrative Sovereign Issuer (India G-Sec Style)",
+  "isin": "IN9900000013",
+  "currency": "INR",
+  "face_value": "100",
+  "issue_date": "2024-04-15",
+  "maturity_date": "2034-04-15",
+  "coupon_type": "fixed",
+  "coupon_rate": "0.0718",
+  "frequency": "semi-annual",
+  "day_count": "30/360",
+  "business_day_convention": "following",
+  "calendar": "IN_MUMBAI",
+  "end_of_month": false,
+  "stub_type": "none",
+  "settlement_lag": 1,
+  "illustrative": true,
+  "notes": "ILLUSTRATIVE SAMPLE ONLY — NOT A REAL SECURITY. Models Indian G-Sec 30/360 semi-annual fixed-rate bond."
+}

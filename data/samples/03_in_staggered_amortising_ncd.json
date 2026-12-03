@@ -1,0 +1,24 @@
+{
+  "issuer": "Illustrative Infrastructure Finance Corp (Staggered NCD)",
+  "isin": "IN9900000039",
+  "currency": "INR",
+  "face_value": "100000",
+  "issue_date": "2024-01-15",
+  "maturity_date": "2028-01-15",
+  "coupon_type": "amortising",
+  "coupon_rate": "0.0910",
+  "frequency": "semi-annual",
+  "day_count": "ACT/365F",
+  "business_day_convention": "modified_following",
+  "calendar": "IN_MUMBAI",
+  "end_of_month": false,
+  "stub_type": "none",
+  "redemption_schedule": [
+    { "date": "2026-01-15", "amount": "25000" },
+    { "date": "2027-01-15", "amount": "25000" },
+    { "date": "2028-01-15", "amount": "50000" }
+  ],
+  "settlement_lag": 1,
+  "illustrative": true,
+  "notes": "ILLUSTRATIVE SAMPLE ONLY — NOT A REAL SECURITY. Staggered-redemption amortising NCD."
+}

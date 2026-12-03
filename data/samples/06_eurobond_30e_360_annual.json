@@ -1,0 +1,19 @@
+{
+  "issuer": "Illustrative Eurobond Issuer SA",
+  "isin": "XS9900000068",
+  "currency": "EUR",
+  "face_value": "1000",
+  "issue_date": "2024-03-20",
+  "maturity_date": "2031-03-20",
+  "coupon_type": "fixed",
+  "coupon_rate": "0.03625",
+  "frequency": "annual",
+  "day_count": "30E/360",
+  "business_day_convention": "modified_following",
+  "calendar": "TARGET",
+  "end_of_month": false,
+  "stub_type": "none",
+  "settlement_lag": 2,
+  "illustrative": true,
+  "notes": "ILLUSTRATIVE SAMPLE ONLY — NOT A REAL SECURITY. Eurobond 30E/360 annual fixed-rate note."
+}
