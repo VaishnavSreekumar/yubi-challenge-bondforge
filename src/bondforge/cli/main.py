@@ -325,12 +325,12 @@ def run_pipeline(
             f"Wrote {out_dir / 'bookbuild.json'} for {len(bookbuild_records)} book(s) "
             f"(sha256={bb_hash[:16]}...)"
         )
-    t100k = next((r for r in bench_res["throughput"] if r["n"] == 100_000), None)
-    if t100k is not None:
+    t10k = next((r for r in bench_res["throughput"] if r["n"] == 10_000), None)
+    if t10k is not None:
         typer.echo(
             f"Wrote {out_dir / 'benchmarks.json'} "
-            f"(N=100k: {t100k['fast_bonds_per_sec']['mean']:,.0f} bonds/s, "
-            f"{t100k['speedup_vs_reference']:.1f}x vs ref)"
+            f"(N=10k pricing-only: {t10k['fast_pricing_only_bonds_per_sec']['mean']:,.0f} bonds/s, "
+            f"{t10k['speedup_pricing_only_vs_ref_extrap']:.1f}x vs extrapolated ref)"
         )
 
 
@@ -415,10 +415,11 @@ def bench_cmd(
         f"Wrote {out} (mode={res['mode']}, mem_per_1M={res['memory']['peak_mb_per_1m_bonds']} MB)"
     )
     for row in res["throughput"]:
-        tp = row["fast_bonds_per_sec"]
+        tp = row["fast_pricing_only_bonds_per_sec"]
         typer.echo(
             f"  N={row['n']:>9,}: {tp['mean']:>12,.0f} bonds/s "
-            f"({row['speedup_vs_reference']:.1f}x vs ref, fast={row['routing']['fast_pct']:.1f}%)"
+            f"({row['speedup_pricing_only_vs_ref_extrap']:.1f}x vs ref extrap, "
+            f"fast={row['routing']['fast_pct']:.1f}%)"
         )
 
 

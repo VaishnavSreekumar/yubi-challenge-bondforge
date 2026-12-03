@@ -21,5 +21,7 @@ Fixed-income valuation requires exact `Decimal` (`prec=34, ROUND_HALF_EVEN`) ari
 - **Determinism hashes** (`full_precision_sha256`) apply strictly to `Decimal` outputs (`validated_term_sheets.json`, `pricing.json`, `bookbuild.json`). `benchmarks.json` (wall-clock timings) is excluded from determinism hashes, and `float64` fast-path outputs are verified by numerical tolerance (`< 1e-9`) rather than bit-exact hashes (since SIMD/BLAS reduction order can vary across CPUs).
 
 ### 4. 10x-Scale Bottlenecks & Remedies
-- Current bottlenecks at 1M+ heterogeneous bonds are Python-side `build_fast_batch` matrix packing and NumPy temporary array allocations.
-- **Remedies for 10x+ further scale:** (a) Rust/PyO3 or Numba fused Newton/PV kernels (eliminating intermediate `(N, M)` allocations), (b) Apache Arrow columnar input (zero-copy ingestion without Pydantic per-row overhead), and (c) horizontal sharding across workers/nodes.
+- Current bottlenecks at 1M+ bonds are:
+  1. **Memory footprint (~1.51 GB per 1M bonds):** Measured via `tracemalloc`, the padded `(N, M)` `float64` cash-flow/exponent matrices plus temporary `(N, M)` discount-factor and PV arrays consume ~1.51 GB at `N=1,000,000` (`M=16` periods).
+  2. **Python-side `build_fast_batch` matrix packing** and L3-cache saturation on DRAM-bound `N >= 100k` sweeps.
+- **Remedies for 10x+ further scale:** (a) chunked streaming over the `(N, M)` matrix (processing 10k–50k slices in L3 cache) or CSR-style ragged arrays instead of zero-padding, (b) Rust/PyO3 or Numba fused Newton/PV kernels (eliminating intermediate `(N, M)` allocations), (c) Apache Arrow columnar input (zero-copy ingestion), and (d) horizontal sharding across workers/nodes.

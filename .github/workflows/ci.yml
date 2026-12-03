@@ -33,37 +33,14 @@ jobs:
       - name: Mypy strict
         run: uv run mypy --strict src tests
 
-      - name: Pytest fast suite (deterministic CI Hypothesis profile)
+      - name: Pytest full suite (deterministic CI Hypothesis profile)
         env:
           HYPOTHESIS_PROFILE: ci
-        run: uv run pytest -m "not slow" --cov=bondforge
-
-  verify-slow:
-    name: Calibration & Stress Tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v5
-        with:
-          version: "0.13.12"
-          enable-cache: true
-
-      - name: Set up Python 3.12
-        run: uv python install 3.12
-
-      - name: Install dependencies
-        run: uv sync --frozen
-
-      - name: Pytest slow suite (200-trial calibration)
-        env:
-          HYPOTHESIS_PROFILE: ci
-        run: uv run pytest -m slow
+        run: uv run pytest --cov=bondforge
 
   e2e:
     name: End-to-End Docker (make run)
-    needs: [verify, verify-slow]
+    needs: verify
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

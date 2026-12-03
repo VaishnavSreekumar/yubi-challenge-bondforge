@@ -1,13 +1,14 @@
 # BondForge Benchmark Results
 
-- **Mode:** `full` (`repeats=5`)
+- **Mode:** `full` (`repeats=5`, `workers=1`)
 - **Machine:** `Windows-11-10.0.26200-SP0` | CPU: `Intel64 Family 6 Model 183 Stepping 1, GenuineIntel` (`28` cores) | Python `3.12.16` | NumPy `2.5.5`
-- **Single-bond latency (us):** Reference p50=`838.5`, p95=`892.9`, p99=`1053.8` | FastPath p50=`32.2`, p95=`34.3`, p99=`41.5`
-- **Peak memory (`tracemalloc`):** `1514.17 MB` per 1M bonds
+- **Single-bond latency (us):** Reference mean=`878.3` (p50=`851.1`, p95=`1023.3`, p99=`1238.9`) | FastPath p50=`33.1`, p95=`39.6`, p99=`82.1`
+- **Reference baseline:** Extrapolated from n=500 single-bond Decimal price_from_yield calls (mean=878.30 us +/- 89.69 us)
+- **Peak memory (`tracemalloc`, N=1,000,000):** `1514.17 MB` (`1514.17 MB` per 1M bonds)
 
-| N | Matrix Build (s) | Fast Mean (bonds/s) | Fast 95% CI (bonds/s) | Speedup vs Ref | Fast Routed % |
-| ---: | ---: | ---: | :---: | ---: | ---: |
-| 1,000 | 0.0276 | 2,514,863 | [2,085,333, 2,944,393] | 2124.0x | 100.0% |
-| 10,000 | 0.2649 | 1,526,769 | [1,456,368, 1,597,169] | 1289.5x | 100.0% |
-| 100,000 | 2.8950 | 1,518,945 | [1,493,124, 1,544,766] | 1282.9x | 100.0% |
-| 1,000,000 | 29.0468 | 1,509,492 | [1,473,978, 1,545,006] | 1274.9x | 100.0% |
+| N | Cache Build (us/bond) | Pricing-Only (bonds/s) | End-to-End (bonds/s) | Pricing Speedup (vs Ref Extrap.) | E2E Speedup (vs Ref Extrap.) | Fast % |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 27.29 | 2,433,438 | 36,097 | 2137.3x | 31.7x | 100.0% |
+| 10,000 | 28.50 | 1,545,145 | 34,306 | 1357.1x | 30.1x | 100.0% |
+| 100,000 | 28.52 | 1,580,646 | 34,299 | 1388.3x | 30.1x | 100.0% |
+| 1,000,000 | 30.43 | 1,547,563 | 32,183 | 1359.2x | 28.3x | 100.0% |

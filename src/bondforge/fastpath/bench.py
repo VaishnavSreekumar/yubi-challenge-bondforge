@@ -92,6 +92,7 @@ def run_benchmarks(
     settle = date(2026, 12, 2)
     y_dec = Decimal("0.0695")
 
+    # 1. Single-bond latency p50 / p95 / p99 (warm-up excluded)
     n_lat = 200 if quick else 500
     for _ in range(20):
         price_from_yield(sheet, flows, y_dec, settle)
@@ -117,11 +118,13 @@ def run_benchmarks(
         "p50": float(np.percentile(ref_lat_us, 50)),
         "p95": float(np.percentile(ref_lat_us, 95)),
         "p99": float(np.percentile(ref_lat_us, 99)),
+        **_mean_std_ci(ref_lat_us),
     }
     fast_lat_stats: dict[str, float] = {
         "p50": float(np.percentile(fast_lat_us, 50)),
         "p95": float(np.percentile(fast_lat_us, 95)),
         "p99": float(np.percentile(fast_lat_us, 99)),
+        **_mean_std_ci(fast_lat_us),
     }
     latency: dict[str, Any] = {
         "n_samples": n_lat,
@@ -129,10 +132,11 @@ def run_benchmarks(
         "fastpath_us": fast_lat_stats,
     }
 
-    sizes = [1_000, 10_000, 100_000] if quick else [1_000, 10_000, 100_000, 1_000_000]
+    # 2. Throughput: quick mode caps at N <= 10k for < 45s make run; full mode tests 1k..1M
+    sizes = [1_000, 10_000] if quick else [1_000, 10_000, 100_000, 1_000_000]
     rng = np.random.default_rng(42)
-    ref_mean_s_per_bond = float(np.mean(ref_lat_us)) * 1e-6
-    ref_throughput = 1.0 / ref_mean_s_per_bond
+    ref_mean_s_per_bond = ref_lat_stats["mean"] * 1e-6
+    ref_throughput_extrap = 1.0 / ref_mean_s_per_bond
 
     throughput_results: list[dict[str, Any]] = []
     for n in sizes:
@@ -144,9 +148,11 @@ def run_benchmarks(
         batch_n = build_fast_batch(sheets_n, settle, cal)
         build_s = (perf_counter_ns() - tb0) / 1e9
 
+        # Warm-up excluded from timed repeats
         price_prepared_batch(batch_n, yields_n)
 
-        tputs: list[float] = []
+        pricing_tputs: list[float] = []
+        e2e_tputs: list[float] = []
         run_times_s: list[float] = []
         last_res = None
         for _ in range(repeats):
@@ -154,18 +160,22 @@ def run_benchmarks(
             last_res = price_prepared_batch(batch_n, yields_n)
             dt_s = (perf_counter_ns() - t0) / 1e9
             run_times_s.append(dt_s)
-            tputs.append(n / dt_s)
+            pricing_tputs.append(n / dt_s)
+            e2e_tputs.append(n / (build_s + dt_s))
 
-        stats = _mean_std_ci(tputs)
-        speedup = stats["mean"] / ref_throughput
+        pricing_stats = _mean_std_ci(pricing_tputs)
+        e2e_stats = _mean_std_ci(e2e_tputs)
         throughput_results.append(
             {
                 "n": n,
                 "matrix_build_seconds": build_s,
+                "matrix_build_us_per_bond": (build_s * 1e6) / n,
                 "pricing_seconds_mean": float(np.mean(run_times_s)),
-                "fast_bonds_per_sec": stats,
-                "reference_bonds_per_sec_est": ref_throughput,
-                "speedup_vs_reference": speedup,
+                "fast_pricing_only_bonds_per_sec": pricing_stats,
+                "fast_end_to_end_bonds_per_sec": e2e_stats,
+                "reference_extrapolated_bonds_per_sec": ref_throughput_extrap,
+                "speedup_pricing_only_vs_ref_extrap": pricing_stats["mean"] / ref_throughput_extrap,
+                "speedup_end_to_end_vs_ref_extrap": e2e_stats["mean"] / ref_throughput_extrap,
                 "routing": {
                     "fast_count": last_res.fast_count if last_res else n,
                     "reference_fallback_count": last_res.reference_fallback_count
@@ -176,6 +186,7 @@ def run_benchmarks(
             }
         )
 
+    # 3. Solver iteration histogram (yield_prepared_batch on N=10k random clean prices)
     n_hist = 10_000
     batch_10k = build_fast_batch([sheet] * n_hist, settle, cal)
     y_hist = rng.uniform(0.01, 0.20, size=n_hist)
@@ -184,7 +195,8 @@ def run_benchmarks(
     hist_counts = Counter(int(x) for x in y_solved.iterations)
     solver_histogram = {str(k): hist_counts[k] for k in sorted(hist_counts)}
 
-    mem_n = 100_000 if quick else 1_000_000
+    # 4. Peak memory (1M-bond tracemalloc only in full `make bench`, never in quick `make run`)
+    mem_n = 10_000 if quick else 1_000_000
     tracemalloc.start()
     mem_batch = build_fast_batch([sheet] * mem_n, settle, cal)
     mem_res = price_prepared_batch(mem_batch, rng.uniform(0.04, 0.10, size=mem_n))
@@ -197,8 +209,13 @@ def run_benchmarks(
     payload: dict[str, Any] = {
         "mode": "quick" if quick else "full",
         "repeats": repeats,
+        "workers": 1,
         "machine": _machine_info(),
         "latency": latency,
+        "reference_baseline_methodology": (
+            f"Extrapolated from n={n_lat} single-bond Decimal price_from_yield calls "
+            f"(mean={ref_lat_stats['mean']:.2f} us +/- {ref_lat_stats['std']:.2f} us)"
+        ),
         "throughput": throughput_results,
         "solver_iteration_histogram": solver_histogram,
         "memory": {
@@ -216,13 +233,14 @@ def run_benchmarks(
         mach = payload["machine"]
         mem_info = payload["memory"]
         header_cols = (
-            "| N | Matrix Build (s) | Fast Mean (bonds/s) | "
-            "Fast 95% CI (bonds/s) | Speedup vs Ref | Fast Routed % |"
+            "| N | Cache Build (us/bond) | Pricing-Only (bonds/s) | "
+            "End-to-End (bonds/s) | Pricing Speedup (vs Ref Extrap.) | "
+            "E2E Speedup (vs Ref Extrap.) | Fast % |"
         )
         lines = [
             "# BondForge Benchmark Results",
             "",
-            f"- **Mode:** `{payload['mode']}` (`repeats={repeats}`)",
+            f"- **Mode:** `{payload['mode']}` (`repeats={repeats}`, `workers=1`)",
             (
                 f"- **Machine:** `{mach['os']}` | CPU: `{mach['processor']}` "
                 f"(`{mach['cpu_count']}` cores) | Python `{mach['python_version']}` | "
@@ -230,25 +248,31 @@ def run_benchmarks(
             ),
             (
                 f"- **Single-bond latency (us):** "
-                f"Reference p50=`{ref_lat_stats['p50']:.1f}`, "
-                f"p95=`{ref_lat_stats['p95']:.1f}`, p99=`{ref_lat_stats['p99']:.1f}` | "
+                f"Reference mean=`{ref_lat_stats['mean']:.1f}` "
+                f"(p50=`{ref_lat_stats['p50']:.1f}`, p95=`{ref_lat_stats['p95']:.1f}`, "
+                f"p99=`{ref_lat_stats['p99']:.1f}`) | "
                 f"FastPath p50=`{fast_lat_stats['p50']:.1f}`, "
                 f"p95=`{fast_lat_stats['p95']:.1f}`, p99=`{fast_lat_stats['p99']:.1f}`"
             ),
+            f"- **Reference baseline:** {payload['reference_baseline_methodology']}",
             (
-                f"- **Peak memory (`tracemalloc`):** "
-                f"`{mem_info['peak_mb_per_1m_bonds']:.2f} MB` per 1M bonds"
+                f"- **Peak memory (`tracemalloc`, N={mem_n:,}):** "
+                f"`{mem_info['peak_mb_measured']:.2f} MB` "
+                f"(`{mem_info['peak_mb_per_1m_bonds']:.2f} MB` per 1M bonds)"
             ),
             "",
             header_cols,
-            "| ---: | ---: | ---: | :---: | ---: | ---: |",
+            "| ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
         ]
         for row in throughput_results:
-            tp = row["fast_bonds_per_sec"]
+            tp_p = row["fast_pricing_only_bonds_per_sec"]
+            tp_e = row["fast_end_to_end_bonds_per_sec"]
             lines.append(
-                f"| {row['n']:,} | {row['matrix_build_seconds']:.4f} | "
-                f"{tp['mean']:,.0f} | [{tp['ci_95_low']:,.0f}, {tp['ci_95_high']:,.0f}] | "
-                f"{row['speedup_vs_reference']:.1f}x | {row['routing']['fast_pct']:.1f}% |"
+                f"| {row['n']:,} | {row['matrix_build_us_per_bond']:.2f} | "
+                f"{tp_p['mean']:,.0f} | {tp_e['mean']:,.0f} | "
+                f"{row['speedup_pricing_only_vs_ref_extrap']:.1f}x | "
+                f"{row['speedup_end_to_end_vs_ref_extrap']:.1f}x | "
+                f"{row['routing']['fast_pct']:.1f}% |"
             )
         out_md.parent.mkdir(parents=True, exist_ok=True)
         out_md.write_text("\n".join(lines) + "\n", encoding="utf-8")

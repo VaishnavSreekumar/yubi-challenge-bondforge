@@ -82,7 +82,22 @@ def test_cli_run_unwritable_output_exits_two_without_traceback(tmp_path: Path) -
     assert "Traceback" not in result.output
 
 
-def test_cli_stub_commands_exit_zero() -> None:
-    for cmd in ("bench", "report"):
-        res = runner.invoke(app, [cmd])
-        assert res.exit_code == 0
+def test_cli_stub_commands_exit_zero(tmp_path: Path) -> None:
+    res_bench = runner.invoke(
+        app,
+        [
+            "bench",
+            "--quick",
+            "--repeats",
+            "1",
+            "--out",
+            str(tmp_path / "b.json"),
+            "--md",
+            str(tmp_path / "b.md"),
+        ],
+    )
+    assert res_bench.exit_code == 0
+    assert (tmp_path / "b.json").is_file()
+
+    res_report = runner.invoke(app, ["report"])
+    assert res_report.exit_code == 0
