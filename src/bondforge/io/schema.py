@@ -181,6 +181,8 @@ class TermSheet(BaseModel):
     call_schedule: list[OptionEntry] = Field(default_factory=list)
     put_schedule: list[OptionEntry] = Field(default_factory=list)
     settlement_lag: int = Field(default=1, ge=0, le=30)
+    record_date_days: int = Field(default=0, ge=0, le=60)
+    money_market_final_period: bool = False
     illustrative: bool = True
     notes: str | None = None
 
