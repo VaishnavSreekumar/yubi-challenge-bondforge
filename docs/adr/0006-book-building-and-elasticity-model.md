@@ -21,6 +21,9 @@ Indian private-placement debt issuances on Electronic Book Provider (EBP) platfo
 - Each distinct `bid_yield` is priced **once** via the Phase 3 `Decimal` reference engine and cached (`yield -> dirty_price`).
 - Log-log OLS regression ($\ln Q = a + e_P \ln P$) and the **2,000-resample investor-level bootstrap** run in `NumPy float64` with a seeded `np.random.default_rng`. The `Decimal` mandate governs cash amounts, schedules, and prices; estimating a statistical regression parameter and percentile CI is statistical inference, not money math.
 - Degenerate resamples ($< 3$ distinct price levels) are skipped and counted (`skipped_resamples`); if `skipped_resamples / bootstrap_resamples > 0.05`, `ci_reliable` is flagged `False`.
+- **Bootstrap limitations & remedies:**
+  - The investor-level bootstrap assumes i.i.d. investors. **Concentrated books** (where a few large institutional bids hold most of the lots) violate this assumption and inflate CI widths, as demonstrated in `test_concentrated_book_limitation_evidence`; a **stratified bootstrap** (resampling within bid-size buckets) or **weighted bootstrap** is the standard remedy.
+  - Slight finite-sample under-coverage of the percentile bootstrap (`0.925` empirical vs nominal `0.95` in 200-trial calibration, with false coverage at $e + 0.50$ of `0.035` and power to reject $e + 0.50$ of `0.965`) is expected; **BCa (bias-corrected and accelerated)** intervals are the standard refinement.
 
 ### 3. Duration Identity
 - Using dirty price $P$ and Phase 3 modified duration $D_{\text{mod}}$ at $y^*$:

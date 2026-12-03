@@ -20,6 +20,7 @@ from bondforge.demand.elasticity import (
     compute_elasticity,
 )
 from bondforge.demand.orderbook import load_order_book_csv
+from bondforge.fastpath.bench import run_benchmarks
 from bondforge.instruments.cashflows import build_cash_flows
 from bondforge.io.loader import BondForgeInputError, load_term_sheet, load_term_sheets_from_dir
 from bondforge.io.quotes import load_market_quotes
@@ -302,6 +303,7 @@ def run_pipeline(
         (out_dir / "pricing.json").write_text(pricing_json, encoding="utf-8")
         if bookbuild_records:
             (out_dir / "bookbuild.json").write_text(bookbuild_json, encoding="utf-8")
+        bench_res = run_benchmarks(quick=True, repeats=3, out_json=out_dir / "benchmarks.json")
     except OSError as exc:
         reason = exc.strerror or str(exc)
         typer.echo(
@@ -322,6 +324,13 @@ def run_pipeline(
         typer.echo(
             f"Wrote {out_dir / 'bookbuild.json'} for {len(bookbuild_records)} book(s) "
             f"(sha256={bb_hash[:16]}...)"
+        )
+    t100k = next((r for r in bench_res["throughput"] if r["n"] == 100_000), None)
+    if t100k is not None:
+        typer.echo(
+            f"Wrote {out_dir / 'benchmarks.json'} "
+            f"(N=100k: {t100k['fast_bonds_per_sec']['mean']:,.0f} bonds/s, "
+            f"{t100k['speedup_vs_reference']:.1f}x vs ref)"
         )
 
 
@@ -382,9 +391,35 @@ def price_cmd(
 
 
 @app.command("bench")
-def bench_cmd() -> None:
-    """Run throughput benchmarks (scheduled for Phase 6)."""
-    typer.echo("bondforge bench: stub (benchmark suite will be wired in Phase 6).")
+def bench_cmd(
+    out: Annotated[
+        Path,
+        typer.Option("--out", "-o", help="Output path for benchmarks JSON."),
+    ] = Path("artifacts/benchmarks.json"),
+    md: Annotated[
+        Path | None,
+        typer.Option("--md", help="Optional Markdown summary output path."),
+    ] = Path("benchmarks/RESULTS.md"),
+    quick: Annotated[
+        bool,
+        typer.Option("--quick", help="Run reduced benchmark (1k, 10k, 100k)."),
+    ] = False,
+    repeats: Annotated[
+        int,
+        typer.Option("--repeats", help="Repeated timing runs per batch size."),
+    ] = 5,
+) -> None:
+    """Run honest latency, throughput, memory, and solver-histogram benchmarks."""
+    res = run_benchmarks(quick=quick, repeats=repeats, out_json=out, out_md=md)
+    typer.echo(
+        f"Wrote {out} (mode={res['mode']}, mem_per_1M={res['memory']['peak_mb_per_1m_bonds']} MB)"
+    )
+    for row in res["throughput"]:
+        tp = row["fast_bonds_per_sec"]
+        typer.echo(
+            f"  N={row['n']:>9,}: {tp['mean']:>12,.0f} bonds/s "
+            f"({row['speedup_vs_reference']:.1f}x vs ref, fast={row['routing']['fast_pct']:.1f}%)"
+        )
 
 
 @app.command("report")

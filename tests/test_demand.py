@@ -254,17 +254,62 @@ def test_constant_elasticity_calibration_200_trials() -> None:
             cov_wrong_50 += 1
 
     coverage = cov_true / n_trials
-    power_25 = cov_wrong_25 / n_trials
-    power_50 = cov_wrong_50 / n_trials
+    false_cov_25 = cov_wrong_25 / n_trials
+    false_cov_50 = cov_wrong_50 / n_trials
+    power_reject_25 = 1.0 - false_cov_25
+    power_reject_50 = 1.0 - false_cov_50
     mean_est = float(np.mean(ests))
     median_width = float(np.median(widths))
     print(
         f"\n[calibration] mean={mean_est:.4f} bias={mean_est - true_e:.4f} "
         f"median_width={median_width:.4f} cov(true)={coverage:.3f} "
-        f"cov(+0.25)={power_25:.3f} cov(+0.50)={power_50:.3f}"
+        f"false_cov(e+0.25)={false_cov_25:.3f} power_reject(e+0.25)={power_reject_25:.3f} "
+        f"false_cov(e+0.50)={false_cov_50:.3f} power_reject(e+0.50)={power_reject_50:.3f}"
     )
     assert 0.90 <= coverage <= 0.99
-    assert power_50 <= 0.20
+    assert false_cov_50 <= 0.20
+
+
+def test_concentrated_book_limitation_evidence() -> None:
+    """Record CI width on a concentrated book (few huge institutional bids) as ADR-0006 evidence."""
+    sheet = _ref_bond()
+    settle = date(2026, 12, 2)
+    flows = build_cash_flows(sheet, NONE_CAL)
+    t0 = datetime(2026, 12, 1, 9, 0, 0)
+    # 3 giant institutional bids at lowest yield + 12 small retail bids across higher yields
+    bids = [
+        BidEntry(investor_id=f"INST_{i}", lots=5000, bid_yield=Decimal("0.0650"), timestamp=t0)
+        for i in range(3)
+    ] + [
+        BidEntry(
+            investor_id=f"RET_{i}",
+            lots=50,
+            bid_yield=DECIMAL_CONTEXT.add(
+                Decimal("0.0660"), DECIMAL_CONTEXT.multiply(Decimal(i), Decimal("0.0010"))
+            ),
+            timestamp=t0,
+        )
+        for i in range(12)
+    ]
+    ob = OrderBook(isin=sheet.isin, settlement_date=settle, issue_lots=10000, bids=bids)
+    bb = allocate_book(ob, sheet, flows)
+    el = compute_elasticity(
+        ob.bids,
+        bb.demand_curve,
+        sheet,
+        flows,
+        settle,
+        bb.cut_off_yield,
+        bb.cut_off_dirty_price,
+        n_resamples=2000,
+        seed=42,
+    )
+    width = el.ci_95_high - el.ci_95_low
+    print(
+        f"\n[concentrated-book evidence] est={el.point_price_elasticity:.3f} "
+        f"CI=[{el.ci_95_low:.3f}, {el.ci_95_high:.3f}] width={width:.3f}"
+    )
+    assert width > 0.0
 
 
 _PROP_PRICE_CACHE: dict[Decimal, Decimal] = {}

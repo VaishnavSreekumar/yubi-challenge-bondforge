@@ -27,7 +27,7 @@ verify:
 	HYPOTHESIS_PROFILE=ci uv run pytest
 
 bench:
-	uv run bondforge bench
+	uv run bondforge bench --out artifacts/benchmarks.json --md benchmarks/RESULTS.md
 
 report:
 	uv run bondforge report
