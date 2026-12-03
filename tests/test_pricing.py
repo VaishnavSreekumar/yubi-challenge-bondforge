@@ -76,13 +76,13 @@ def test_hand_computed_gsec_pricing() -> None:
 
 
 def test_hand_computed_corporate_ncd_pricing() -> None:
-    """Hand-computed corporate NCD annual bond on a coupon date.
+    """Hand-computed corporate NCD annual bond on a coupon date using ACT/ACT_IN_CORP.
 
-    Bond: Face=1000, coupon=10% annual, ACT/365F, 2025-01-15 to 2027-01-15 (avoids 2024-02-29):
+    Bond: Face=1000, coupon=10% annual, ACT/ACT_IN_CORP, 2025-01-15 to 2027-01-15 (no Feb 29):
       - Period 0 (2025-01-15..2026-01-15): 365/365 = 1.0 -> coupon = 100
       - Period 1 (2026-01-15..2027-01-15): 365/365 = 1.0 -> coupon = 100, principal = 1000
     Settle = 2025-01-15, ytm = 8% (base = 1.08):
-      - Dirty = 100 / 1.08 + 1100 / 1.08^2 = (100 * 1.08 + 1100) / 1.1664 = 1208 / 1.1664
+      - Dirty = 100 / 1.08 + 1100 / 1.08^2 = 1208 / 1.1664
       - Accrued = 0, Clean = Dirty
     """
     sheet = TermSheet(
@@ -95,7 +95,7 @@ def test_hand_computed_corporate_ncd_pricing() -> None:
         coupon_type=CouponType.FIXED,
         coupon_rate=Decimal("0.10"),
         frequency=Frequency.ANNUAL,
-        day_count=DayCount.ACT_365F,
+        day_count=DayCount.ACT_ACT_IN_CORP,
         business_day_convention=BusinessDayConvention.UNADJUSTED,
         calendar="NONE",
     )
@@ -105,6 +105,62 @@ def test_hand_computed_corporate_ncd_pricing() -> None:
     assert res.accrued_interest == Decimal(0)
     assert abs(res.dirty_price - expected) < Decimal("1e-28")
     assert res.clean_price == res.dirty_price
+
+
+def test_hand_computed_indian_corp_ncd_leap_and_nonleap() -> None:
+    """Hand-computed annual ACT/ACT_IN_CORP NCD with one period spanning Feb 29, 2028 and one not.
+
+    Bond: Face=1000, coupon=10% annual, ACT/ACT_IN_CORP, short_first stub:
+      issue=2027-09-01, first coupon=2028-06-01, maturity=2029-06-01.
+      - Period 0 (2027-09-01..2028-06-01): 274 days, spans 2028-02-29 -> denom = 366.
+        Coupon 0 = 1000 * 0.10 * (274 / 366) = 27400 / 366 = 74.86338797814207650273224043715847
+      - Period 1 (2028-06-01..2029-06-01): 365 days, no Feb 29 -> denom = 365.
+        Coupon 1 = 1000 * 0.10 * (365 / 365) = 100
+      - Mid-period accrued on 2027-12-01 (91 days into Period 0, spanning 2028-02-29):
+        Note Period 0 DCF(2027-09-01, 2027-12-01) has no Feb 29 (91/365), while full Period 0
+        DCF(2027-09-01, 2028-06-01) is 274/366; accrued = coupon_0 * (91/365) / (274/366).
+      - Mid-period accrued on 2028-12-01 (183 days into Period 1, no Feb 29):
+        accrued = 100 * (183 / 365) / (365 / 365) = 18300 / 365.
+    """
+    sheet = TermSheet(
+        issuer="Hand Leap NCD",
+        isin="IN9900000021",
+        currency="INR",
+        face_value=Decimal("1000"),
+        issue_date=date(2027, 9, 1),
+        maturity_date=date(2029, 6, 1),
+        coupon_type=CouponType.FIXED,
+        coupon_rate=Decimal("0.10"),
+        frequency=Frequency.ANNUAL,
+        day_count=DayCount.ACT_ACT_IN_CORP,
+        business_day_convention=BusinessDayConvention.UNADJUSTED,
+        calendar="NONE",
+        stub_type=StubType.SHORT_FIRST,
+    )
+    flows = build_cash_flows(sheet, NONE_CAL)
+    expected_c0 = DECIMAL_CONTEXT.multiply(
+        Decimal("100"), DECIMAL_CONTEXT.divide(Decimal("274"), Decimal("366"))
+    )
+    expected_c1 = Decimal("100")
+    assert flows[0].coupon == expected_c0
+    assert flows[1].coupon == expected_c1
+    assert flows[0].coupon != flows[1].coupon
+
+    p_leap = price_from_yield(sheet, flows, Decimal("0.08"), date(2027, 12, 1))
+    expected_acc_0 = DECIMAL_CONTEXT.multiply(
+        expected_c0,
+        DECIMAL_CONTEXT.divide(
+            DECIMAL_CONTEXT.divide(Decimal("91"), Decimal("365")),
+            DECIMAL_CONTEXT.divide(Decimal("274"), Decimal("366")),
+        ),
+    )
+    assert abs(p_leap.accrued_interest - expected_acc_0) < Decimal("1e-30")
+
+    p_nonleap = price_from_yield(sheet, flows, Decimal("0.08"), date(2028, 12, 1))
+    expected_acc_1 = DECIMAL_CONTEXT.multiply(
+        expected_c1, DECIMAL_CONTEXT.divide(Decimal("183"), Decimal("365"))
+    )
+    assert abs(p_nonleap.accrued_interest - expected_acc_1) < Decimal("1e-30")
 
 
 def test_hand_computed_rbi_tbill_yield() -> None:
@@ -270,19 +326,23 @@ def test_zero_macaulay_duration_equals_time_to_maturity() -> None:
 
 @given(
     coupon_bps=st.integers(min_value=0, max_value=2000),
-    years=st.integers(min_value=1, max_value=30),
+    months=st.integers(min_value=1, max_value=480),
     freq=st.sampled_from([Frequency.ANNUAL, Frequency.SEMI_ANNUAL, Frequency.QUARTERLY]),
     ytm_bps=st.integers(min_value=-100, max_value=3000),
-    offset_days=st.integers(min_value=0, max_value=300),
+    offset_frac=st.integers(min_value=0, max_value=99),
 )
 def test_property_yield_price_roundtrip_and_invariants(
-    coupon_bps: int, years: int, freq: Frequency, ytm_bps: int, offset_days: int
+    coupon_bps: int, months: int, freq: Frequency, ytm_bps: int, offset_frac: int
 ) -> None:
     issue = date(2024, 1, 15)
-    maturity = date(2024 + years, 1, 15)
+    add_y, add_m = divmod((issue.month - 1) + months, 12)
+    maturity = date(issue.year + add_y, add_m + 1, 15)
     coupon = DECIMAL_CONTEXT.divide(Decimal(coupon_bps), Decimal(10000))
     ytm = DECIMAL_CONTEXT.divide(Decimal(ytm_bps), Decimal(10000))
-    settle = min(issue + timedelta(days=offset_days), maturity - timedelta(days=30))
+    total_days = (maturity - issue).days
+    settle = issue + timedelta(days=(total_days * offset_frac) // 100)
+    if settle >= maturity:
+        settle = maturity - timedelta(days=1)
 
     sheet = TermSheet(
         issuer="Prop Bond",
@@ -297,6 +357,7 @@ def test_property_yield_price_roundtrip_and_invariants(
         day_count=DayCount.ACT_365F,
         business_day_convention=BusinessDayConvention.UNADJUSTED,
         calendar="NONE",
+        stub_type=StubType.SHORT_FIRST,
     )
     flows = build_cash_flows(sheet, NONE_CAL)
 
@@ -307,9 +368,9 @@ def test_property_yield_price_roundtrip_and_invariants(
     p_hi = price_from_yield(sheet, flows, DECIMAL_CONTEXT.add(ytm, Decimal("0.001")), settle)
     assert p_hi.dirty_price < p.dirty_price
 
-    # Round-trip recovery within 1e-12
+    # Round-trip recovery strictly within 1e-12
     solved = yield_from_price(sheet, flows, p.clean_pct, settle)
-    assert abs(solved.ytm - ytm) < Decimal("1e-10")
+    assert abs(solved.ytm - ytm) < Decimal("1e-12")
 
     # Risk invariants
     risk = risk_measures(sheet, flows, ytm, settle)

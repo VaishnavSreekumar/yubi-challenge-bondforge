@@ -303,7 +303,7 @@ def yield_from_price(
     clean_price_pct: Decimal,
     settlement_date: date,
     *,
-    tol_pct: Decimal = Decimal("1e-12"),
+    tol_pct: Decimal = Decimal("1e-15"),
     max_iter: int = 100,
 ) -> YieldResult:
     """Solve for yield-to-maturity from clean price (% of face) using Newton-Raphson + Brent."""

@@ -8,7 +8,7 @@ maturity_date: 2029-06-01
 coupon_type: "fixed"
 coupon_rate: 0.0865
 frequency: "annual"
-day_count: "ACT/ACT_ISDA"
+day_count: "ACT/ACT_IN_CORP"
 business_day_convention: "modified_following"
 calendar: "IN_MUMBAI"
 end_of_month: false
