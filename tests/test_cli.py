@@ -24,7 +24,7 @@ def test_cli_run_samples_deterministic(tmp_path: Path) -> None:
     assert res_a.exit_code == 0, res_a.output
     assert res_b.exit_code == 0, res_b.output
 
-    for fname in ("validated_term_sheets.json", "pricing.json"):
+    for fname in ("validated_term_sheets.json", "pricing.json", "bookbuild.json"):
         fa = out_a / fname
         fb = out_b / fname
         assert fa.is_file()
@@ -38,6 +38,10 @@ def test_cli_run_samples_deterministic(tmp_path: Path) -> None:
     assert pricing["count"] == 6
     assert len(pricing["display"]) == 6
     assert "full_precision_sha256" in pricing
+
+    bb = json.loads((out_a / "bookbuild.json").read_text(encoding="utf-8"))
+    assert bb["count"] == 2
+    assert "full_precision_sha256" in bb
 
 
 def test_cli_price_yield_and_price_modes() -> None:

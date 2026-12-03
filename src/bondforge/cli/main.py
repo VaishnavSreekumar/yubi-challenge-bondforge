@@ -13,6 +13,13 @@ import typer
 
 from bondforge import __version__
 from bondforge.conventions.calendars import CalendarCoverageError, load_calendar_registry
+from bondforge.demand.bookbuild import allocate_book, price_distinct_yields
+from bondforge.demand.elasticity import (
+    InsufficientDemandLevelsError,
+    UndefinedYieldElasticityError,
+    compute_elasticity,
+)
+from bondforge.demand.orderbook import load_order_book_csv
 from bondforge.instruments.cashflows import build_cash_flows
 from bondforge.io.loader import BondForgeInputError, load_term_sheet, load_term_sheets_from_dir
 from bondforge.io.quotes import load_market_quotes
@@ -194,10 +201,107 @@ def run_pipeline(
     }
     pricing_json = json.dumps(pricing_payload, indent=2, sort_keys=True) + "\n"
 
+    # Book-building & elasticity on orderbook_*.csv
+    sheet_by_isin = {sheet.isin: sheet for _, sheet in loaded}
+    calendars = load_calendar_registry(calendars_dir)
+    orderbook_files = sorted(input_dir.glob("orderbook_*.csv"))
+    bookbuild_records: list[dict[str, Any]] = []
+    try:
+        for ob_path in orderbook_files:
+            ob = load_order_book_csv(ob_path)
+            if ob.isin not in sheet_by_isin:
+                raise BondForgeInputError(
+                    str(ob_path), f"order book ISIN {ob.isin} not found in term sheets"
+                )
+            ob_sheet = sheet_by_isin[ob.isin]
+            ob_flows = build_cash_flows(ob_sheet, calendars[ob_sheet.calendar])
+            p_cache = price_distinct_yields(ob_sheet, ob_flows, ob.bids, ob.settlement_date)
+            bb = allocate_book(ob, ob_sheet, ob_flows, price_cache=p_cache)
+            el = compute_elasticity(
+                ob.bids,
+                bb.demand_curve,
+                ob_sheet,
+                ob_flows,
+                ob.settlement_date,
+                bb.cut_off_yield,
+                bb.cut_off_dirty_price,
+                n_resamples=2000,
+                seed=42,
+            )
+            bookbuild_records.append(
+                {
+                    "source_file": ob_path.name,
+                    "isin": bb.isin,
+                    "settlement_date": bb.settlement_date.isoformat(),
+                    "allotment_mode": bb.allotment_mode.value,
+                    "tie_break_mode": bb.tie_break_mode.value,
+                    "target_lots": bb.target_lots,
+                    "total_demand_lots": bb.total_demand_lots,
+                    "total_allotted_lots": bb.total_allotted_lots,
+                    "bid_to_cover": str(bb.bid_to_cover),
+                    "cut_off_yield": str(bb.cut_off_yield),
+                    "cut_off_dirty_price": str(bb.cut_off_dirty_price),
+                    "weighted_avg_yield": str(bb.weighted_avg_yield),
+                    "elasticity": {
+                        "point_price_elasticity": f"{el.point_price_elasticity:.12g}",
+                        "ci_95_low": f"{el.ci_95_low:.12g}",
+                        "ci_95_high": f"{el.ci_95_high:.12g}",
+                        "bootstrap_resamples": el.bootstrap_resamples,
+                        "skipped_resamples": el.skipped_resamples,
+                        "ci_reliable": el.ci_reliable,
+                        "yield_elasticity": f"{el.yield_elasticity:.12g}",
+                        "modified_duration_at_cutoff": str(el.modified_duration_at_cutoff),
+                        "arc_elasticities": [
+                            {
+                                "price_high": str(arc.price_high),
+                                "price_low": str(arc.price_low),
+                                "cum_lots_low": arc.cum_lots_low,
+                                "cum_lots_high": arc.cum_lots_high,
+                                "arc_elasticity": f"{arc.arc_elasticity:.12g}",
+                            }
+                            for arc in el.arc_elasticities
+                        ],
+                    },
+                    "allotments": [
+                        {
+                            "investor_id": a.investor_id,
+                            "bid_lots": a.bid_lots,
+                            "bid_yield": str(a.bid_yield),
+                            "allotted_lots": a.allotted_lots,
+                            "clearing_yield": str(a.clearing_yield),
+                        }
+                        for a in bb.allotments
+                    ],
+                }
+            )
+    except (
+        BondForgeInputError,
+        InsufficientDemandLevelsError,
+        UndefinedYieldElasticityError,
+        CalendarCoverageError,
+        InvalidYieldError,
+        PricingInputError,
+    ) as exc:
+        typer.echo(f"ERROR: {exc}", err=True)
+        raise typer.Exit(code=1) from None
+
+    bb_block = {
+        "engine_version": __version__,
+        "count": len(bookbuild_records),
+        "books": bookbuild_records,
+    }
+    bb_canonical = json.dumps(bb_block, sort_keys=True, separators=(",", ":"))
+    bb_hash = hashlib.sha256(bb_canonical.encode("utf-8")).hexdigest()
+    bookbuild_json = (
+        json.dumps({**bb_block, "full_precision_sha256": bb_hash}, indent=2, sort_keys=True) + "\n"
+    )
+
     try:
         out_dir.mkdir(parents=True, exist_ok=True)
         (out_dir / "validated_term_sheets.json").write_text(validated_json, encoding="utf-8")
         (out_dir / "pricing.json").write_text(pricing_json, encoding="utf-8")
+        if bookbuild_records:
+            (out_dir / "bookbuild.json").write_text(bookbuild_json, encoding="utf-8")
     except OSError as exc:
         reason = exc.strerror or str(exc)
         typer.echo(
@@ -214,6 +318,11 @@ def run_pipeline(
             f"ytm={disp['ytm_pct']}% | mod_dur={rec['modified_duration'][:8]}"
         )
     typer.echo(f"Wrote {out_dir / 'pricing.json'} (full_precision_sha256={full_hash[:16]}...)")
+    if bookbuild_records:
+        typer.echo(
+            f"Wrote {out_dir / 'bookbuild.json'} for {len(bookbuild_records)} book(s) "
+            f"(sha256={bb_hash[:16]}...)"
+        )
 
 
 @app.command("price")

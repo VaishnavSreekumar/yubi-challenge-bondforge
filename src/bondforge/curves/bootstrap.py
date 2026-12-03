@@ -27,6 +27,10 @@ class CurveBootstrapError(RuntimeError):
     """Raised when sequential curve bootstrapping fails to bracket or converge."""
 
 
+class CurveConvergenceError(CurveBootstrapError):
+    """Raised when Gauss-Seidel curve refinement fails to converge within max_sweeps."""
+
+
 def act365f_time(start: date, end: date) -> Decimal:
     """Compute ACT/365F year fraction between two dates in Decimal."""
     if end < start:
@@ -123,6 +127,8 @@ class ZeroCurve:
     log_dfs: tuple[Decimal, ...]
     interpolation: InterpolationMethod
     _tangents: tuple[Decimal, ...] = ()
+    sweeps_used: int = 1
+    max_reprice_residual: Decimal = Decimal(0)
 
     @classmethod
     def from_zero_rates(
@@ -417,6 +423,7 @@ def bootstrap_zero_curve(
     interpolation: InterpolationMethod = InterpolationMethod.LOG_LINEAR_DF,
     tol: Decimal = Decimal("1e-13"),
     max_iter: int = 100,
+    max_sweeps: int = 15,
 ) -> ZeroCurve:
     """Sequentially bootstrap a continuous ACT/365F ZeroCurve from calibration instruments."""
     if not instruments:
@@ -459,8 +466,11 @@ def bootstrap_zero_curve(
         )
 
     # Non-local cubic Hermite tangents depend on adjacent nodes; refine with Gauss-Seidel sweeps.
+    sweeps_used = 1
+    max_err = Decimal(0)
     if interpolation == InterpolationMethod.MONOTONE_CUBIC_LOG_DF and len(prepared) > 2:
-        for _ in range(15):
+        for sweep in range(1, max_sweeps + 1):
+            sweeps_used = sweep
             curve = ZeroCurve.from_zero_rates(
                 curve_date, node_dates, node_rates, interpolation=interpolation
             )
@@ -489,7 +499,22 @@ def bootstrap_zero_curve(
                     )
             if max_err < tol:
                 break
+        else:
+            raise CurveConvergenceError(
+                f"Gauss-Seidel bootstrap did not converge within {max_sweeps} sweeps "
+                f"(max_reprice_residual={max_err})"
+            )
 
-    return ZeroCurve.from_zero_rates(
+    final_curve = ZeroCurve.from_zero_rates(
         curve_date, node_dates, node_rates, interpolation=interpolation
+    )
+    return ZeroCurve(
+        curve_date=final_curve.curve_date,
+        times=final_curve.times,
+        zero_rates=final_curve.zero_rates,
+        log_dfs=final_curve.log_dfs,
+        interpolation=final_curve.interpolation,
+        _tangents=final_curve._tangents,
+        sweeps_used=sweeps_used,
+        max_reprice_residual=max_err,
     )

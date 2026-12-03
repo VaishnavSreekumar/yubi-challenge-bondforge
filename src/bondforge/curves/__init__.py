@@ -3,6 +3,7 @@
 from bondforge.curves.bootstrap import (
     CalibrationInstrument,
     CurveBootstrapError,
+    CurveConvergenceError,
     InterpolationMethod,
     ZeroCurve,
     act365f_time,
@@ -21,6 +22,7 @@ from bondforge.curves.spreads import (
 __all__ = [
     "CalibrationInstrument",
     "CurveBootstrapError",
+    "CurveConvergenceError",
     "InterpolationMethod",
     "ZeroCurve",
     "act365f_time",

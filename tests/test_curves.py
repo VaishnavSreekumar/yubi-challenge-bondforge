@@ -11,6 +11,7 @@ import pytest
 from bondforge.conventions.calendars import RuleCalendar
 from bondforge.curves.bootstrap import (
     CalibrationInstrument,
+    CurveConvergenceError,
     InterpolationMethod,
     ZeroCurve,
     bootstrap_zero_curve,
@@ -313,3 +314,65 @@ def test_z_g_i_spreads() -> None:
 
     isp = i_spread(sheet, Decimal("0.0820"), curve)
     assert isp > Decimal(0)
+
+
+def test_monotone_cubic_non_locality_demonstration() -> None:
+    """Demonstrate that monotone_cubic_log_df is non-local: bumping T_2 shifts earlier region."""
+    curve_date = date(2024, 1, 15)
+    base_set = _sample_calibration_set(curve_date)
+    bumped_set = list(base_set)
+    # Bump final 5Y instrument (index 3, maturing 2029-01-15) by +50bp
+    bumped_set[3] = CalibrationInstrument(
+        bumped_set[3].sheet,
+        bumped_set[3].quote_type,
+        DECIMAL_CONTEXT.add(bumped_set[3].quote_value, Decimal("0.0050")),
+    )
+    c_base = bootstrap_zero_curve(
+        curve_date, base_set, NONE_CAL, interpolation=InterpolationMethod.MONOTONE_CUBIC_LOG_DF
+    )
+    c_bump = bootstrap_zero_curve(
+        curve_date, bumped_set, NONE_CAL, interpolation=InterpolationMethod.MONOTONE_CUBIC_LOG_DF
+    )
+    assert c_base.sweeps_used >= 1
+    assert c_base.max_reprice_residual < Decimal("1e-13")
+    # Midpoint in [2026-01-15, 2027-01-15] (before bumped 2029-01-15) moves due to tangent shift
+    assert c_base.df(date(2026, 7, 15)) != c_bump.df(date(2026, 7, 15))
+
+
+def test_adversarial_bootstrap_converges_or_raises_typed_error() -> None:
+    """Steep inverted curve + near-duplicate maturity must converge <1e-10 or raise typed error."""
+    curve_date = date(2024, 1, 15)
+    adv_set = [
+        CalibrationInstrument(
+            _make_bond("IN9900000013", curve_date, date(2025, 1, 15), Decimal("0.1400")),
+            QuoteType.PAR_RATE,
+            Decimal("0.1400"),
+        ),
+        CalibrationInstrument(
+            _make_bond("IN9900000021", curve_date, date(2025, 1, 20), Decimal("0.0400")).model_copy(
+                update={"stub_type": "short_first"}
+            ),
+            QuoteType.PAR_RATE,
+            Decimal("0.0400"),
+        ),
+        CalibrationInstrument(
+            _make_bond("IN9900000039", curve_date, date(2027, 1, 15), Decimal("0.0250")),
+            QuoteType.PAR_RATE,
+            Decimal("0.0250"),
+        ),
+    ]
+    try:
+        curve = bootstrap_zero_curve(
+            curve_date,
+            adv_set,
+            NONE_CAL,
+            interpolation=InterpolationMethod.MONOTONE_CUBIC_LOG_DF,
+            max_sweeps=15,
+        )
+        for item in adv_set:
+            s = item.sheet.model_copy(update={"coupon_rate": item.quote_value})
+            fl = build_cash_flows(s, NONE_CAL)
+            pv_res = pv_on_curve(s, fl, curve, curve_date)
+            assert abs(pv_res.clean_pct - Decimal("100")) < Decimal("1e-10")
+    except CurveConvergenceError:
+        pass
