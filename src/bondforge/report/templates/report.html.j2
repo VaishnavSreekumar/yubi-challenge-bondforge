@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BondForge v{{ report.versions.bondforge }} — Evaluation Report</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --ink: #0f172a;
+      --muted: #475569;
+      --accent: #1d4ed8;
+      --pass-bg: #dcfce7;
+      --pass-fg: #166534;
+      --fail-bg: #fee2e2;
+      --fail-fg: #991b1b;
+      --warn-bg: #fef3c7;
+      --warn-fg: #92400e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      line-height: 1.5;
+    }
+    .container { max-width: 1220px; margin: 0 auto; }
+    h1, h2, h3 { margin: 0 0 12px; font-weight: 650; }
+    h1 { font-size: 1.65rem; }
+    h2 { font-size: 1.2rem; margin-top: 28px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    p.sub { color: var(--muted); margin: 4px 0 16px; font-size: 0.92rem; }
+    .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    .grid-2 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+    }
+    .kpi-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 1.25rem; font-weight: 700; margin-top: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.84rem; }
+    table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--border); font-size: 0.85rem; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; font-weight: 600; color: #334155; }
+    td.num, th.num { text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-pass { background: var(--pass-bg); color: var(--pass-fg); }
+    .badge-fail { background: var(--fail-bg); color: var(--fail-fg); }
+    .badge-none { background: var(--warn-bg); color: var(--warn-fg); }
+    .svg-box { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+    footer { margin-top: 32px; color: var(--muted); font-size: 0.8rem; border-top: 1px solid var(--border); padding-top: 12px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>BondForge v{{ report.versions.bondforge }} — Evaluation Report</h1>
+  <p class="sub">
+    Deterministic High-Precision Bond Pricing Engine |
+    Git SHA: <span class="mono">{{ report.git_sha }}</span> |
+    Generated: <span class="mono">{{ report.generated_at_utc }}</span> |
+    Python {{ report.versions.python }} | NumPy {{ report.versions.numpy }} | Pydantic {{ report.versions.pydantic }}
+  </p>
+
+  <div class="grid">
+    <div class="card">
+      <div class="kpi-label">Priced Instruments</div>
+      <div class="kpi-val">{{ report.pricing.count }}</div>
+      <div class="mono">sha256: {{ (report.pricing.full_precision_sha256 or "n/a")[:16] }}...</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">Invariants Board</div>
+      <div class="kpi-val">
+        {{ report.invariants.counts.passed }}/{{ report.invariants.counts.total }} passed
+      </div>
+      <div class="mono">
+        failed={{ report.invariants.counts.failed }}, not_exec={{ report.invariants.counts.not_executed }}
+      </div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">Book-Building</div>
+      <div class="kpi-val">{{ report.bookbuild.count }} books</div>
+      <div class="mono">sha256: {{ (report.bookbuild.full_precision_sha256 or "n/a")[:16] }}...</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">Pipeline Run Time</div>
+      <div class="kpi-val">{{ "%.2f s"|format(report.run_time_sec) if report.run_time_sec is not none else "report-only" }}</div>
+      <div class="mono">canon_sha: {{ canonical_sha256[:16] }}...</div>
+    </div>
+  </div>
+
+  <h2>1. Per-Bond Pricing &amp; Conventions</h2>
+  {% if enriched_bonds %}
+  <table>
+    <thead>
+      <tr>
+        <th>ISIN</th><th>Type</th><th>CCY</th><th>Day Count</th><th>Coupon</th><th>Freq</th>
+        <th>BDay Rule</th><th class="num">Clean %</th><th class="num">Dirty %</th>
+        <th class="num">Accrued %</th><th class="num">YTM %</th><th class="num">Mod Dur</th>
+        <th class="num">Convexity</th><th class="num">DV01 %</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for b in enriched_bonds %}
+      <tr>
+        <td class="mono">{{ b.isin }}</td>
+        <td>{{ b.instrument_type }}</td>
+        <td>{{ b.currency }}</td>
+        <td class="mono">{{ b.day_count }}</td>
+        <td class="num">{{ b.coupon_rate_pct }}</td>
+        <td>{{ b.frequency }}</td>
+        <td>{{ b.business_day_rule }}</td>
+        <td class="num">{{ b.clean_pct }}</td>
+        <td class="num">{{ b.dirty_pct }}</td>
+        <td class="num">{{ b.accrued_pct }}</td>
+        <td class="num">{{ b.ytm_pct }}</td>
+        <td class="num">{{ b.modified_duration }}</td>
+        <td class="num">{{ b.convexity }}</td>
+        <td class="num">{{ b.dv01_pct }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="sub">No pricing.json found in artifacts/.</p>
+  {% endif %}
+
+  <h2>2. Price-Yield Convexity &amp; Cash-Flow Timeline</h2>
+  <div class="grid-2">
+    <div class="svg-box">{{ price_yield_svg | safe }}</div>
+    <div class="svg-box">{{ cashflow_svg | safe }}</div>
+  </div>
+
+  <h2>3. Bootstrapped Zero-Rate Curve</h2>
+  <div class="svg-box">{{ zero_curve_svg | safe }}</div>
+
+  <h2>4. Book-Building Demand Curves &amp; Elasticity CI</h2>
+  {% if report.bookbuild.books %}
+  <table>
+    <thead>
+      <tr>
+        <th>ISIN</th><th>Mode</th><th class="num">Bid-to-Cover</th>
+        <th class="num">Cut-off Yield</th><th class="num">Cut-off Dirty %</th>
+        <th class="num">Point Elasticity</th><th class="num">95% Bootstrap CI</th>
+        <th>CI Reliable</th><th class="num">Skipped</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for b in report.bookbuild.books %}
+      <tr>
+        <td class="mono">{{ b.isin }}</td>
+        <td>{{ b.allotment_mode }}</td>
+        <td class="num">{{ b.bid_to_cover }}</td>
+        <td class="num">{{ b.cut_off_yield }}</td>
+        <td class="num">{{ b.cut_off_dirty_price }}</td>
+        <td class="num">{{ b.point_price_elasticity }}</td>
+        <td class="num">[{{ b.ci_95_low }}, {{ b.ci_95_high }}]</td>
+        <td>{{ "yes" if b.ci_reliable else "no" }}</td>
+        <td class="num">{{ b.skipped_resamples }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="grid-2" style="margin-top: 12px;">
+    {% for ds in demand_svgs %}
+    <div class="svg-box">{{ ds.svg | safe }}</div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="sub">No bookbuild.json found in artifacts/.</p>
+  {% endif %}
+
+  <h2>5. FastPath Benchmarks</h2>
+  {% if benchmarks %}
+  <p class="sub">
+    Mode: <span class="mono">{{ benchmarks.mode }}</span> |
+    Workers: {{ benchmarks.workers }} |
+    Ref single-bond mean: <span class="mono">{{ "%.2f"|format(benchmarks.latency.reference_us.mean) }} us</span> |
+    FastPath p50/p95/p99: <span class="mono">{{ "%.1f"|format(benchmarks.latency.fastpath_us.p50) }} / {{ "%.1f"|format(benchmarks.latency.fastpath_us.p95) }} / {{ "%.1f"|format(benchmarks.latency.fastpath_us.p99) }} us</span> |
+    Peak memory: <span class="mono">{{ benchmarks.memory.peak_mb_per_1m_bonds }} MB / 1M bonds</span>
+  </p>
+  <div class="svg-box">{{ benchmark_svg | safe }}</div>
+  <table style="margin-top: 12px;">
+    <thead>
+      <tr>
+        <th class="num">Batch N</th>
+        <th class="num">Cache Build (us/bond)</th>
+        <th class="num">Pricing-Only (bonds/s)</th>
+        <th class="num">End-to-End (bonds/s)</th>
+        <th class="num">Speedup (Pricing vs Ref Extrap.)</th>
+        <th class="num">Fast %</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in benchmarks.throughput %}
+      <tr>
+        <td class="num">{{ "{:,}".format(row.n) }}</td>
+        <td class="num">{{ "%.2f"|format(row.matrix_build_us_per_bond) }}</td>
+        <td class="num">{{ "{:,.0f}".format(row.fast_pricing_only_bonds_per_sec.mean) }}</td>
+        <td class="num">{{ "{:,.0f}".format(row.fast_end_to_end_bonds_per_sec.mean) }}</td>
+        <td class="num">{{ "%.1f"|format(row.speedup_pricing_only_vs_ref_extrap) }}x</td>
+        <td class="num">{{ "%.1f%%"|format(row.routing.fast_pct) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="sub">No benchmarks.json found in artifacts/.</p>
+  {% endif %}
+
+  <h2>6. QuantLib Differential Oracle Parity</h2>
+  {% if parity %}
+  <p class="sub">
+    Tolerance: <span class="mono">{{ parity.tolerance }}</span> |
+    Disagreements: <span class="mono">{{ parity.disagreements | length }}</span> |
+    Ex-coupon clean error: <span class="mono">{{ "%.2e"|format(parity.ex_coupon_case.clean_pct_error) }}</span>
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th>Convention</th><th class="num">Count</th><th>Status</th>
+        <th class="num">Accrued Err</th><th class="num">Clean Err</th><th class="num">Dirty Err</th>
+        <th class="num">YTM Err</th><th class="num">ModDur Err</th><th class="num">Conv Err</th>
+        <th>Strict Parity Metrics</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for conv, cdata in parity.conventions.items() %}
+      <tr>
+        <td class="mono">{{ conv }}</td>
+        <td class="num">{{ cdata.count }}</td>
+        <td>
+          {% if cdata.status == "pass" %}
+          <span class="badge badge-pass">pass</span>
+          {% else %}
+          <span class="badge badge-fail">{{ cdata.status }}</span>
+          {% endif %}
+        </td>
+        <td class="num">{{ "%.2e"|format(cdata.max_error.accrued_pct) }}</td>
+        <td class="num">{{ "%.2e"|format(cdata.max_error.clean_pct) }}</td>
+        <td class="num">{{ "%.2e"|format(cdata.max_error.dirty_pct) }}</td>
+        <td class="num">{{ "%.2e"|format(cdata.max_error.ytm) }}</td>
+        <td class="num">{{ "%.2e"|format(cdata.max_error.modified_duration) }}</td>
+        <td class="num">{{ "%.2e"|format(cdata.max_error.convexity) }}</td>
+        <td class="mono">{{ cdata.strict_parity_metrics | join(", ") }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if parity.excluded_conventions %}
+  <p class="sub" style="margin-top: 10px;"><strong>No-Oracle Conventions:</strong></p>
+  <table>
+    <thead><tr><th>Convention</th><th>Verification Basis</th></tr></thead>
+    <tbody>
+      {% for conv, reason in parity.excluded_conventions.items() %}
+      <tr><td class="mono">{{ conv }}</td><td>{{ reason }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% else %}
+  <p class="sub">No parity.json found in artifacts/ (run <code>uv run pytest tests/oracle -m oracle</code> to generate).</p>
+  {% endif %}
+
+  <h2>7. Invariant Pass/Fail Board</h2>
+  <p class="sub">
+    Source: <span class="mono">{{ report.junit_source or "none (no junit.xml found)" }}</span> |
+    JUnit Timestamp: <span class="mono">{{ report.junit_timestamp or "n/a" }}</span>
+  </p>
+  <table>
+    <thead>
+      <tr><th>ID</th><th>Category</th><th>Invariant</th><th>Test Node ID</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      {% for item in report.invariants["items"] %}
+      <tr>
+        <td class="mono">{{ item.invariant_id }}</td>
+        <td>{{ item.category }}</td>
+        <td>{{ item.statement }}</td>
+        <td class="mono">{{ item.test_node_id }}</td>
+        <td>
+          {% if item.status == "passed" %}
+          <span class="badge badge-pass">passed</span>
+          {% elif item.status == "failed" %}
+          <span class="badge badge-fail">failed</span>
+          {% else %}
+          <span class="badge badge-none">{{ item.status }}</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <footer>
+    BondForge v{{ report.versions.bondforge }} — Self-contained offline report (inline CSS &amp; SVG, zero external resource loads).
+  </footer>
+</div>
+</body>
+</html>

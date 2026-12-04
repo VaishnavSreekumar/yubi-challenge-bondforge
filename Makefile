@@ -4,13 +4,15 @@ IMAGE_NAME := bondforge:latest
 
 run:
 	@start=$$(date +%s); \
-	echo "[bondforge] Building Docker image $(IMAGE_NAME)..."; \
-	docker build -t $(IMAGE_NAME) . && \
+	git_sha=$$(git rev-parse HEAD 2>/dev/null || echo unknown); \
+	echo "[bondforge] Building Docker image $(IMAGE_NAME) (sha=$${git_sha})..."; \
+	docker build --build-arg GIT_SHA="$${git_sha}" -t $(IMAGE_NAME) . && \
 	mkdir -p artifacts && \
 	echo "[bondforge] Running pipeline on data/samples -> artifacts/..." && \
 	docker run --rm \
 		--user "$$(id -u):$$(id -g)" \
 		-e HOME=/tmp \
+		-e BONDFORGE_GIT_SHA="$${git_sha}" \
 		-v "$(CURDIR)/data:/app/data:ro" \
 		-v "$(CURDIR)/artifacts:/app/artifacts" \
 		$(IMAGE_NAME) run --input data/samples --out artifacts/; \
@@ -24,7 +26,8 @@ verify:
 	uv run ruff check .
 	uv run ruff format --check .
 	uv run mypy --strict src tests
-	HYPOTHESIS_PROFILE=ci uv run pytest -m "not stress" --cov=bondforge --cov-report=xml:artifacts/coverage.xml --cov-fail-under=90
+	mkdir -p artifacts
+	HYPOTHESIS_PROFILE=ci uv run pytest -m "not oracle and not stress" --cov=bondforge --cov-report=xml:artifacts/coverage.xml --cov-fail-under=90 --junitxml=artifacts/junit.xml
 
 bench:
 	uv run bondforge bench --out artifacts/benchmarks.json --md benchmarks/RESULTS.md

@@ -19,6 +19,8 @@ RUN uv sync --frozen --no-dev --no-editable && \
 
 FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS runtime
 
+ARG GIT_SHA=unknown
+
 RUN groupadd --system bondforge && \
     useradd --system --gid bondforge --home-dir /app --shell /sbin/nologin bondforge
 
@@ -32,7 +34,8 @@ RUN chmod -R a+rX /app/data && \
 
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    BONDFORGE_GIT_SHA=${GIT_SHA}
 
 USER bondforge
 

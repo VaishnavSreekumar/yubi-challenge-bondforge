@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import time
 from datetime import date
 from decimal import ROUND_HALF_EVEN, Decimal, InvalidOperation
 from pathlib import Path
@@ -35,6 +36,7 @@ from bondforge.pricing.engine import (
     risk_measures,
     yield_from_price,
 )
+from bondforge.report import generate_report
 
 app = typer.Typer(
     name="bondforge",
@@ -136,6 +138,7 @@ def run_pipeline(
     ] = _DEFAULT_CALENDARS_DIR,
 ) -> None:
     """Validate term sheets, price all sample instruments, and write deterministic artifacts."""
+    pipeline_t0 = time.perf_counter()
     try:
         loaded = load_term_sheets_from_dir(input_dir)
         quotes_path = input_dir / "market_quotes.csv"
@@ -306,6 +309,12 @@ def run_pipeline(
         if bookbuild_records:
             (out_dir / "bookbuild.json").write_text(bookbuild_json, encoding="utf-8")
         bench_res = run_benchmarks(quick=True, repeats=3, out_json=out_dir / "benchmarks.json")
+        html_path, eval_path = generate_report(
+            out_dir,
+            input_dir=input_dir,
+            calendars_dir=calendars_dir,
+            run_time_sec=time.perf_counter() - pipeline_t0,
+        )
     except OSError as exc:
         reason = exc.strerror or str(exc)
         typer.echo(
@@ -334,6 +343,7 @@ def run_pipeline(
             f"(N=10k pricing-only: {t10k['fast_pricing_only_bonds_per_sec']['mean']:,.0f} bonds/s, "
             f"{t10k['speedup_pricing_only_vs_ref_extrap']:.1f}x vs extrapolated ref)"
         )
+    typer.echo(f"Wrote {html_path} & {eval_path}")
 
 
 @app.command("price")
@@ -426,9 +436,35 @@ def bench_cmd(
 
 
 @app.command("report")
-def report_cmd() -> None:
-    """Generate pricing & invariant report."""
-    typer.echo(f"BondForge v{__version__} — {len(INVARIANT_REGISTRY)} invariants registered.")
+def report_cmd(
+    artifacts_dir: Annotated[
+        Path,
+        typer.Option("--artifacts", "-a", help="Directory containing JSON/JUnit artifacts."),
+    ] = Path("artifacts"),
+    input_dir: Annotated[
+        Path,
+        typer.Option("--input", "-i", help="Directory containing term-sheet JSON/YAML files."),
+    ] = Path("data/samples"),
+    calendars_dir: Annotated[
+        Path,
+        typer.Option("--calendars", "-c", help="Directory containing calendar YAML files."),
+    ] = _DEFAULT_CALENDARS_DIR,
+    junit_path: Annotated[
+        Path | None,
+        typer.Option("--junit", help="Optional pytest junit.xml path for invariant status."),
+    ] = None,
+) -> None:
+    """Render self-contained artifacts/report.html and evaluation_report.json."""
+    html_path, eval_path = generate_report(
+        artifacts_dir,
+        input_dir=input_dir,
+        calendars_dir=calendars_dir,
+        junit_path=junit_path,
+    )
+    typer.echo(
+        f"BondForge v{__version__} — {len(INVARIANT_REGISTRY)} invariants registered. "
+        f"Wrote {html_path} & {eval_path}"
+    )
 
 
 @app.command("gen")
