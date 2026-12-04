@@ -1,0 +1,105 @@
+{
+  "convention_notes": {
+    "yield_day_counter": "QuantLib yield/discounting uses ql.ActualActual(ql.ActualActual.ISMA, schedule) while accrued interest uses the bond's own day counter. All 6 conventions achieve < 1e-8 parity on coupon dates (w=1). Mid-period, ACT/ACT_ICMA, ACT/365F, and ACT/360 achieve full < 1e-8 parity; 30/360-family conventions satisfy the exact per-bond identities dirty_ours = dirty_ql * (1 + y/f)^(w_ql - w_ours) and D_ours = D_ql - (w_ql - w_ours)/f within < 1e-8."
+  },
+  "conventions": {
+    "30/360": {
+      "count": 200,
+      "max_error": {
+        "accrued_pct": 1.2434497875801753e-14,
+        "clean_pct": 0.08538849885592015,
+        "convexity": 0.11555150652782231,
+        "dirty_pct": 0.08538849885593436,
+        "modified_duration": 0.006549738940803018,
+        "ytm": 0.010882432488249605
+      },
+      "max_identity_residual": {
+        "dirty_pct_identity": 1.3358203432289883e-12,
+        "macaulay_duration_identity": 3.019806626980426e-14
+      },
+      "status": "full parity after first-period convention adjustment (identity: dirty_ours = dirty_ql * (1 + y/f)^(w_ql - w_ours), D_ours = D_ql - (w_ql - w_ours)/f)"
+    },
+    "30E/360": {
+      "count": 200,
+      "max_error": {
+        "accrued_pct": 1.1102230246251565e-14,
+        "clean_pct": 0.07551305180466272,
+        "convexity": 0.11846123433548428,
+        "dirty_pct": 0.07551305180464851,
+        "modified_duration": 0.006018730288658958,
+        "ytm": 0.007029558389301721
+      },
+      "max_identity_residual": {
+        "dirty_pct_identity": 1.3073986337985843e-12,
+        "macaulay_duration_identity": 7.283063041541027e-14
+      },
+      "status": "full parity after first-period convention adjustment (identity: dirty_ours = dirty_ql * (1 + y/f)^(w_ql - w_ours), D_ours = D_ql - (w_ql - w_ours)/f)"
+    },
+    "30E/360_ISDA": {
+      "count": 200,
+      "max_error": {
+        "accrued_pct": 1.1546319456101628e-14,
+        "clean_pct": 0.06475755140067463,
+        "convexity": 0.07383037510948043,
+        "dirty_pct": 0.06475755140067463,
+        "modified_duration": 0.006306919952573153,
+        "ytm": 0.0034331956262113605
+      },
+      "max_identity_residual": {
+        "dirty_pct_identity": 7.389644451905042e-13,
+        "macaulay_duration_identity": 7.638334409421077e-14
+      },
+      "status": "full parity after first-period convention adjustment (identity: dirty_ours = dirty_ql * (1 + y/f)^(w_ql - w_ours), D_ours = D_ql - (w_ql - w_ours)/f)"
+    },
+    "ACT/360": {
+      "count": 200,
+      "max_error": {
+        "accrued_pct": 1.2434497875801753e-14,
+        "clean_pct": 7.673861546209082e-13,
+        "convexity": 7.105427357601002e-13,
+        "dirty_pct": 7.673861546209082e-13,
+        "modified_duration": 3.019806626980426e-14,
+        "ytm": 3.1086244689504383e-15
+      },
+      "max_identity_residual": null,
+      "status": "full parity"
+    },
+    "ACT/365F": {
+      "count": 200,
+      "max_error": {
+        "accrued_pct": 1.2434497875801753e-14,
+        "clean_pct": 5.826450433232822e-13,
+        "convexity": 6.536993168992922e-13,
+        "dirty_pct": 5.826450433232822e-13,
+        "modified_duration": 3.019806626980426e-14,
+        "ytm": 8.826273045769994e-15
+      },
+      "max_identity_residual": null,
+      "status": "full parity"
+    },
+    "ACT/ACT_ICMA": {
+      "count": 200,
+      "max_error": {
+        "accrued_pct": 1.0880185641326534e-14,
+        "clean_pct": 6.252776074688882e-13,
+        "convexity": 8.242295734817162e-13,
+        "dirty_pct": 6.252776074688882e-13,
+        "modified_duration": 4.085620730620576e-14,
+        "ytm": 4.163336342344337e-15
+      },
+      "max_identity_residual": null,
+      "status": "full parity"
+    }
+  },
+  "disagreements": [],
+  "ex_coupon_case": {
+    "accrued_pct_error": 4.093947403305265e-15,
+    "clean_pct_error": 1.4210854715202004e-14,
+    "status": "full parity"
+  },
+  "excluded_conventions": {
+    "ACT/ACT_IN_CORP": "no external oracle; verified by hand-computed tests",
+    "sebi_corp": "no external oracle; verified by hand-computed tests"
+  },
+  "tolerance": 1e-08
+}

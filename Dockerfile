@@ -28,8 +28,9 @@ WORKDIR /app
 
 COPY --from=builder --chown=bondforge:bondforge /app/.venv /app/.venv
 COPY --chown=bondforge:bondforge data ./data
+COPY --chown=bondforge:bondforge evidence ./evidence
 
-RUN chmod -R a+rX /app/data && \
+RUN chmod -R a+rX /app/data /app/evidence && \
     install -d -m 0755 -o bondforge -g bondforge /app/artifacts
 
 ENV PATH="/app/.venv/bin:$PATH" \

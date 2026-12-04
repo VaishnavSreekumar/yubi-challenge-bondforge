@@ -1,0 +1,23 @@
+{
+  "commands": [
+    "HYPOTHESIS_PROFILE=ci uv run pytest -m 'not oracle and not stress' --cov=bondforge --cov-report=xml:artifacts/coverage.xml --cov-fail-under=90 --junitxml=artifacts/junit.xml",
+    "uv run pytest tests/oracle -m oracle -v",
+    "uv run bondforge bench --out artifacts/benchmarks.json --md benchmarks/RESULTS.md",
+    "uv run bondforge report"
+  ],
+  "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "git_sha": "2e712a0be693847c1552c0d6129bda858ead4535",
+  "numpy": "2.5.5",
+  "os": "Windows-11-10.0.26200-SP0",
+  "pass_fail_counts": {
+    "default_suite": {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "tests": 131
+    },
+    "oracle_disagreements": 0
+  },
+  "python": "3.12.16",
+  "timestamp_utc": "2026-12-04T08:57:43.884021+00:00"
+}

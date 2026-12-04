@@ -281,6 +281,7 @@ def build_evaluation_report(
     *,
     run_time_sec: float | None = None,
     junit_path: Path | None = None,
+    evidence_dir: Path = Path("evidence"),
     git_sha: str | None = None,
 ) -> dict[str, Any]:
     """Assemble machine-readable evaluation_report.json from artifacts/."""
@@ -290,24 +291,54 @@ def build_evaluation_report(
     parity_data = _read_json_optional(artifacts_dir / "parity.json")
 
     resolved_junit = junit_path if junit_path is not None else artifacts_dir / "junit.xml"
+    using_snapshot = False
+    snapshot_label = ""
+    if not resolved_junit.exists() and (evidence_dir / "junit.xml").exists():
+        resolved_junit = evidence_dir / "junit.xml"
+        using_snapshot = True
+        manifest = _read_json_optional(evidence_dir / "MANIFEST.json") or {}
+        snap_sha = str(manifest.get("git_sha", "unknown"))[:8]
+        snap_env = f"{manifest.get('os', 'unknown')}, Python {manifest.get('python', '?')}"
+        snapshot_label = f"{snap_sha}, {snap_env}"
+
+    if parity_data is None and (evidence_dir / "parity.json").exists():
+        parity_data = _read_json_optional(evidence_dir / "parity.json")
+
     inv_status, junit_ts, junit_src = parse_junit_invariants(resolved_junit)
-    invariant_items = [
-        {
-            "invariant_id": inv.invariant_id,
-            "category": inv.category,
-            "statement": inv.statement,
-            "test_node_id": inv.test_node_id,
-            "status": inv_status[inv.invariant_id],
-        }
-        for inv in INVARIANT_REGISTRY
-    ]
+    invariant_items: list[dict[str, Any]] = []
+    for inv in INVARIANT_REGISTRY:
+        raw_status = inv_status[inv.invariant_id]
+        if using_snapshot:
+            if raw_status == "passed":
+                display_status = f"from evidence snapshot @ {snapshot_label}"
+            elif raw_status == "failed":
+                display_status = f"failed in evidence snapshot @ {snapshot_label}"
+            else:
+                display_status = "not executed in this run"
+        else:
+            display_status = raw_status
+        invariant_items.append(
+            {
+                "invariant_id": inv.invariant_id,
+                "category": inv.category,
+                "statement": inv.statement,
+                "test_node_id": inv.test_node_id,
+                "status": display_status,
+            }
+        )
+
     counts = {
         "total": len(invariant_items),
-        "passed": sum(1 for item in invariant_items if item["status"] == "passed"),
-        "failed": sum(1 for item in invariant_items if item["status"] == "failed"),
+        "passed": sum(
+            1
+            for item in invariant_items
+            if item["status"] == "passed" or item["status"].startswith("from evidence snapshot")
+        ),
+        "failed": sum(1 for item in invariant_items if "failed" in item["status"]),
         "not_executed": sum(
             1 for item in invariant_items if item["status"] == "not executed in this run"
         ),
+        "from_snapshot": using_snapshot,
     }
 
     report: dict[str, Any] = {
@@ -371,6 +402,7 @@ def generate_report(
     calendars_dir: Path = Path("data/calendars"),
     run_time_sec: float | None = None,
     junit_path: Path | None = None,
+    evidence_dir: Path = Path("evidence"),
     git_sha: str | None = None,
 ) -> tuple[Path, Path]:
     """Generate artifacts/evaluation_report.json and self-contained artifacts/report.html."""
@@ -379,6 +411,7 @@ def generate_report(
         artifacts_dir,
         run_time_sec=run_time_sec,
         junit_path=junit_path,
+        evidence_dir=evidence_dir,
         git_sha=git_sha,
     )
     eval_path = artifacts_dir / "evaluation_report.json"

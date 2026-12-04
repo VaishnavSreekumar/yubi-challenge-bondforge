@@ -1,0 +1,154 @@
+{
+  "latency": {
+    "fastpath_us": {
+      "ci_95_high": 33.82304985365455,
+      "ci_95_low": 32.64975014634544,
+      "mean": 33.236399999999996,
+      "p50": 32.1,
+      "p95": 35.924999999999976,
+      "p99": 64.12699999999997,
+      "std": 6.692800774295378
+    },
+    "n_samples": 500,
+    "reference_us": {
+      "ci_95_high": 888.8055265275007,
+      "ci_95_low": 871.737273472499,
+      "mean": 880.2713999999999,
+      "p50": 849.45,
+      "p95": 1069.06,
+      "p99": 1333.0549999999998,
+      "std": 97.36166859222435
+    }
+  },
+  "machine": {
+    "cpu_count": 28,
+    "machine": "AMD64",
+    "numpy_version": "2.5.5",
+    "os": "Windows-11-10.0.26200-SP0",
+    "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "python_version": "3.12.16",
+    "ram_gb": null
+  },
+  "memory": {
+    "measured_n": 1000000,
+    "peak_mb_measured": 1514.17,
+    "peak_mb_per_1m_bonds": 1514.17
+  },
+  "mode": "full",
+  "reference_baseline_methodology": "Extrapolated from n=500 single-bond Decimal price_from_yield calls (mean=880.27 us +/- 97.36 us)",
+  "repeats": 5,
+  "solver_iteration_histogram": {
+    "3": 11,
+    "4": 460,
+    "5": 3415,
+    "6": 5624,
+    "7": 490
+  },
+  "throughput": [
+    {
+      "fast_end_to_end_bonds_per_sec": {
+        "ci_95_high": 36853.0959793511,
+        "ci_95_low": 36796.42067888615,
+        "mean": 36824.758329118624,
+        "std": 32.32903685838125
+      },
+      "fast_pricing_only_bonds_per_sec": {
+        "ci_95_high": 2686982.972363307,
+        "ci_95_low": 2419971.3669819525,
+        "mean": 2553477.16967263,
+        "std": 152310.22969746357
+      },
+      "matrix_build_seconds": 0.0267629,
+      "matrix_build_us_per_bond": 26.7629,
+      "n": 1000,
+      "pricing_seconds_mean": 0.00039276,
+      "reference_extrapolated_bonds_per_sec": 1136.0132795408329,
+      "routing": {
+        "fast_count": 1000,
+        "fast_pct": 100.0,
+        "reference_fallback_count": 0
+      },
+      "speedup_end_to_end_vs_ref_extrap": 32.415781569034905,
+      "speedup_pricing_only_vs_ref_extrap": 2247.752923015763
+    },
+    {
+      "fast_end_to_end_bonds_per_sec": {
+        "ci_95_high": 33814.759271253344,
+        "ci_95_low": 33761.08053931283,
+        "mean": 33787.91990528309,
+        "std": 30.619717746168845
+      },
+      "fast_pricing_only_bonds_per_sec": {
+        "ci_95_high": 1369230.707095795,
+        "ci_95_low": 1288669.6251318844,
+        "mean": 1328950.1661138397,
+        "std": 45954.09581944819
+      },
+      "matrix_build_seconds": 0.2884318,
+      "matrix_build_us_per_bond": 28.84318,
+      "n": 10000,
+      "pricing_seconds_mean": 0.00753216,
+      "reference_extrapolated_bonds_per_sec": 1136.0132795408329,
+      "routing": {
+        "fast_count": 10000,
+        "fast_pct": 100.0,
+        "reference_fallback_count": 0
+      },
+      "speedup_end_to_end_vs_ref_extrap": 29.742539558111403,
+      "speedup_pricing_only_vs_ref_extrap": 1169.8368232552618
+    },
+    {
+      "fast_end_to_end_bonds_per_sec": {
+        "ci_95_high": 33517.00030908421,
+        "ci_95_low": 33476.86384111759,
+        "mean": 33496.9320751009,
+        "std": 22.894864987268463
+      },
+      "fast_pricing_only_bonds_per_sec": {
+        "ci_95_high": 1312788.8109425507,
+        "ci_95_low": 1253346.45612405,
+        "mean": 1283067.6335333004,
+        "std": 33907.43523388507
+      },
+      "matrix_build_seconds": 2.9073678,
+      "matrix_build_us_per_bond": 29.073677999999997,
+      "n": 100000,
+      "pricing_seconds_mean": 0.07798134000000001,
+      "reference_extrapolated_bonds_per_sec": 1136.0132795408329,
+      "routing": {
+        "fast_count": 100000,
+        "fast_pct": 100.0,
+        "reference_fallback_count": 0
+      },
+      "speedup_end_to_end_vs_ref_extrap": 29.486391293453966,
+      "speedup_pricing_only_vs_ref_extrap": 1129.4477420650448
+    },
+    {
+      "fast_end_to_end_bonds_per_sec": {
+        "ci_95_high": 31963.99977888573,
+        "ci_95_low": 31923.80059990246,
+        "mean": 31943.900189394095,
+        "std": 22.93063695058075
+      },
+      "fast_pricing_only_bonds_per_sec": {
+        "ci_95_high": 1552999.2976751332,
+        "ci_95_low": 1466467.6163434344,
+        "mean": 1509733.4570092838,
+        "std": 49359.87797577243
+      },
+      "matrix_build_seconds": 30.6419374,
+      "matrix_build_us_per_bond": 30.6419374,
+      "n": 1000000,
+      "pricing_seconds_mean": 0.6629567000000001,
+      "reference_extrapolated_bonds_per_sec": 1136.0132795408329,
+      "routing": {
+        "fast_count": 1000000,
+        "fast_pct": 100.0,
+        "reference_fallback_count": 0
+      },
+      "speedup_end_to_end_vs_ref_extrap": 28.119301741178198,
+      "speedup_pricing_only_vs_ref_extrap": 1328.9751838284017
+    }
+  ],
+  "workers": 1
+}

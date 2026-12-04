@@ -9,6 +9,7 @@ __pycache__/
 .ruff_cache/
 .coverage
 coverage.xml
+!evidence/coverage.xml
 htmlcov/
 dist/
 build/

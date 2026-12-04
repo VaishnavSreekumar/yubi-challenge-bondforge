@@ -10,6 +10,11 @@ uv run bondforge report   # Re-render artifacts/report.html & artifacts/evaluati
 make verify               # Ruff lint/format, mypy --strict, pytest + artifacts/junit.xml
 ```
 
+## Artifacts vs. Committed Evidence
+
+- `artifacts/` is **gitignored** and populated locally on each `make run`, `make verify`, or `bondforge report` invocation.
+- `evidence/` is **committed** (`make evidence` / `scripts/evidence.ps1`) and stores a verified snapshot (`junit.xml`, `parity.json`, `coverage.xml`, `benchmarks.json`, `evaluation_report.json`, `MANIFEST.json`). When `artifacts/junit.xml` is absent (e.g. inside the runtime Docker container), `report.html` labels invariant statuses explicitly as `"from evidence snapshot @ <sha>, <environment>"`.
+
 ## Proof Matrix
 
 | Requirement | Where implemented | Test that proves it | Command |

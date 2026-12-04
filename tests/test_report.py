@@ -80,6 +80,7 @@ def test_report_self_contained_and_canonical_determinism(tmp_path: Path) -> None
         art_dir,
         input_dir=_REPO_ROOT / "data" / "samples",
         calendars_dir=_REPO_ROOT / "data" / "calendars",
+        evidence_dir=tmp_path / "no_evidence",
         run_time_sec=12.345,
         git_sha="abc123",
     )
@@ -106,8 +107,39 @@ def test_report_self_contained_and_canonical_determinism(tmp_path: Path) -> None
 
     # Determinism on canonical payload (volatile fields excluded)
     r1 = json.loads(eval_path.read_text(encoding="utf-8"))
-    r2 = build_evaluation_report(art_dir, run_time_sec=99.9, git_sha="different_sha")
+    r2 = build_evaluation_report(
+        art_dir,
+        evidence_dir=tmp_path / "no_evidence",
+        run_time_sec=99.9,
+        git_sha="different_sha",
+    )
     assert canonical_evaluation_payload(r1) == canonical_evaluation_payload(r2)
+
+
+def test_report_evidence_snapshot_fallback(tmp_path: Path) -> None:
+    """When artifacts/junit.xml is absent, evidence/ snapshot is used and explicitly labelled."""
+    art_dir = tmp_path / "artifacts"
+    ev_dir = tmp_path / "evidence"
+    art_dir.mkdir()
+    ev_dir.mkdir()
+
+    inv0 = INVARIANT_REGISTRY[0]
+    mod0, fn0 = inv0.test_node_id.split("::", 1)
+    cls0 = mod0.removesuffix(".py").replace("/", ".")
+    (ev_dir / "junit.xml").write_text(
+        f'<testsuite tests="1" failures="0" timestamp="2026-12-04T12:00:00Z">'
+        f'<testcase classname="{cls0}" name="{fn0}"/></testsuite>',
+        encoding="utf-8",
+    )
+    (ev_dir / "MANIFEST.json").write_text(
+        json.dumps({"git_sha": "deadbeef1234", "os": "Linux-6.1", "python": "3.12.16"}),
+        encoding="utf-8",
+    )
+
+    rep = build_evaluation_report(art_dir, evidence_dir=ev_dir)
+    assert rep["invariants"]["counts"]["from_snapshot"] is True
+    item0 = rep["invariants"]["items"][0]
+    assert item0["status"] == "from evidence snapshot @ deadbeef, Linux-6.1, Python 3.12.16"
 
 
 def test_cli_report_command_writes_files(tmp_path: Path) -> None:

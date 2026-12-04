@@ -82,7 +82,8 @@
     <div class="card">
       <div class="kpi-label">Invariants Board</div>
       <div class="kpi-val">
-        {{ report.invariants.counts.passed }}/{{ report.invariants.counts.total }} passed
+        {{ report.invariants.counts.passed }}/{{ report.invariants.counts.total }}
+        {{ "snapshot" if report.invariants.counts.from_snapshot else "passed" }}
       </div>
       <div class="mono">
         failed={{ report.invariants.counts.failed }}, not_exec={{ report.invariants.counts.not_executed }}
@@ -292,8 +293,8 @@
         <td>
           {% if item.status == "passed" %}
           <span class="badge badge-pass">passed</span>
-          {% elif item.status == "failed" %}
-          <span class="badge badge-fail">failed</span>
+          {% elif "failed" in item.status %}
+          <span class="badge badge-fail">{{ item.status }}</span>
           {% else %}
           <span class="badge badge-none">{{ item.status }}</span>
           {% endif %}

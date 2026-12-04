@@ -1,0 +1,458 @@
+{
+  "benchmarks": {
+    "latency": {
+      "fastpath_us": {
+        "ci_95_high": 33.82304985365455,
+        "ci_95_low": 32.64975014634544,
+        "mean": 33.236399999999996,
+        "p50": 32.1,
+        "p95": 35.924999999999976,
+        "p99": 64.12699999999997,
+        "std": 6.692800774295378
+      },
+      "n_samples": 500,
+      "reference_us": {
+        "ci_95_high": 888.8055265275007,
+        "ci_95_low": 871.737273472499,
+        "mean": 880.2713999999999,
+        "p50": 849.45,
+        "p95": 1069.06,
+        "p99": 1333.0549999999998,
+        "std": 97.36166859222435
+      }
+    },
+    "machine": {
+      "cpu_count": 28,
+      "machine": "AMD64",
+      "numpy_version": "2.5.5",
+      "os": "Windows-11-10.0.26200-SP0",
+      "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+      "python_version": "3.12.16",
+      "ram_gb": null
+    },
+    "memory": {
+      "measured_n": 1000000,
+      "peak_mb_measured": 1514.17,
+      "peak_mb_per_1m_bonds": 1514.17
+    },
+    "mode": "full",
+    "reference_baseline_methodology": "Extrapolated from n=500 single-bond Decimal price_from_yield calls (mean=880.27 us +/- 97.36 us)",
+    "repeats": 5,
+    "solver_iteration_histogram": {
+      "3": 11,
+      "4": 460,
+      "5": 3415,
+      "6": 5624,
+      "7": 490
+    },
+    "throughput": [
+      {
+        "fast_end_to_end_bonds_per_sec": {
+          "ci_95_high": 36853.0959793511,
+          "ci_95_low": 36796.42067888615,
+          "mean": 36824.758329118624,
+          "std": 32.32903685838125
+        },
+        "fast_pricing_only_bonds_per_sec": {
+          "ci_95_high": 2686982.972363307,
+          "ci_95_low": 2419971.3669819525,
+          "mean": 2553477.16967263,
+          "std": 152310.22969746357
+        },
+        "matrix_build_seconds": 0.0267629,
+        "matrix_build_us_per_bond": 26.7629,
+        "n": 1000,
+        "pricing_seconds_mean": 0.00039276,
+        "reference_extrapolated_bonds_per_sec": 1136.0132795408329,
+        "routing": {
+          "fast_count": 1000,
+          "fast_pct": 100.0,
+          "reference_fallback_count": 0
+        },
+        "speedup_end_to_end_vs_ref_extrap": 32.415781569034905,
+        "speedup_pricing_only_vs_ref_extrap": 2247.752923015763
+      },
+      {
+        "fast_end_to_end_bonds_per_sec": {
+          "ci_95_high": 33814.759271253344,
+          "ci_95_low": 33761.08053931283,
+          "mean": 33787.91990528309,
+          "std": 30.619717746168845
+        },
+        "fast_pricing_only_bonds_per_sec": {
+          "ci_95_high": 1369230.707095795,
+          "ci_95_low": 1288669.6251318844,
+          "mean": 1328950.1661138397,
+          "std": 45954.09581944819
+        },
+        "matrix_build_seconds": 0.2884318,
+        "matrix_build_us_per_bond": 28.84318,
+        "n": 10000,
+        "pricing_seconds_mean": 0.00753216,
+        "reference_extrapolated_bonds_per_sec": 1136.0132795408329,
+        "routing": {
+          "fast_count": 10000,
+          "fast_pct": 100.0,
+          "reference_fallback_count": 0
+        },
+        "speedup_end_to_end_vs_ref_extrap": 29.742539558111403,
+        "speedup_pricing_only_vs_ref_extrap": 1169.8368232552618
+      },
+      {
+        "fast_end_to_end_bonds_per_sec": {
+          "ci_95_high": 33517.00030908421,
+          "ci_95_low": 33476.86384111759,
+          "mean": 33496.9320751009,
+          "std": 22.894864987268463
+        },
+        "fast_pricing_only_bonds_per_sec": {
+          "ci_95_high": 1312788.8109425507,
+          "ci_95_low": 1253346.45612405,
+          "mean": 1283067.6335333004,
+          "std": 33907.43523388507
+        },
+        "matrix_build_seconds": 2.9073678,
+        "matrix_build_us_per_bond": 29.073677999999997,
+        "n": 100000,
+        "pricing_seconds_mean": 0.07798134000000001,
+        "reference_extrapolated_bonds_per_sec": 1136.0132795408329,
+        "routing": {
+          "fast_count": 100000,
+          "fast_pct": 100.0,
+          "reference_fallback_count": 0
+        },
+        "speedup_end_to_end_vs_ref_extrap": 29.486391293453966,
+        "speedup_pricing_only_vs_ref_extrap": 1129.4477420650448
+      },
+      {
+        "fast_end_to_end_bonds_per_sec": {
+          "ci_95_high": 31963.99977888573,
+          "ci_95_low": 31923.80059990246,
+          "mean": 31943.900189394095,
+          "std": 22.93063695058075
+        },
+        "fast_pricing_only_bonds_per_sec": {
+          "ci_95_high": 1552999.2976751332,
+          "ci_95_low": 1466467.6163434344,
+          "mean": 1509733.4570092838,
+          "std": 49359.87797577243
+        },
+        "matrix_build_seconds": 30.6419374,
+        "matrix_build_us_per_bond": 30.6419374,
+        "n": 1000000,
+        "pricing_seconds_mean": 0.6629567000000001,
+        "reference_extrapolated_bonds_per_sec": 1136.0132795408329,
+        "routing": {
+          "fast_count": 1000000,
+          "fast_pct": 100.0,
+          "reference_fallback_count": 0
+        },
+        "speedup_end_to_end_vs_ref_extrap": 28.119301741178198,
+        "speedup_pricing_only_vs_ref_extrap": 1328.9751838284017
+      }
+    ],
+    "workers": 1
+  },
+  "bookbuild": {
+    "books": [
+      {
+        "allotment_mode": "uniform_yield",
+        "bid_to_cover": "2.3",
+        "ci_95_high": "-86.0450361293",
+        "ci_95_low": "-380.434473057",
+        "ci_reliable": true,
+        "cut_off_dirty_price": "102.2346895503574930627631191121437",
+        "cut_off_yield": "0.0695",
+        "isin": "IN9900000013",
+        "point_price_elasticity": "-181.439476584",
+        "skipped_resamples": 7
+      },
+      {
+        "allotment_mode": "multiple_yield",
+        "bid_to_cover": "2.633333333333333333333333333333333",
+        "ci_95_high": "-183.455159163",
+        "ci_95_low": "-743.570880761",
+        "ci_reliable": true,
+        "cut_off_dirty_price": "105145.2074210263806987835545185600",
+        "cut_off_yield": "0.0825",
+        "isin": "IN9900000021",
+        "point_price_elasticity": "-398.729165726",
+        "skipped_resamples": 34
+      }
+    ],
+    "count": 2,
+    "full_precision_sha256": "20774e73d1386b73bb11452c61f7afd14f102813dc880dea40f1f3de8b210c22"
+  },
+  "generated_at_utc": "2026-12-04T08:57:17.769572+00:00",
+  "git_sha": "2e712a0be693847c1552c0d6129bda858ead4535",
+  "invariants": {
+    "counts": {
+      "failed": 0,
+      "from_snapshot": false,
+      "not_executed": 0,
+      "passed": 20,
+      "total": 20
+    },
+    "items": [
+      {
+        "category": "Precision & IO",
+        "invariant_id": "INV-01",
+        "statement": "DECIMAL_CONTEXT uses prec=34, ROUND_HALF_EVEN; zero float leaks at parse.",
+        "status": "passed",
+        "test_node_id": "tests/test_schema.py::test_no_float_leak_json_and_yaml"
+      },
+      {
+        "category": "Precision & IO",
+        "invariant_id": "INV-02",
+        "statement": "ISO 6166 ISIN check-digit validation holds across valid and corrupted ISINs.",
+        "status": "passed",
+        "test_node_id": "tests/test_schema.py::test_property_isin_check_digit_roundtrip"
+      },
+      {
+        "category": "Precision & IO",
+        "invariant_id": "INV-03",
+        "statement": "Malformed JSON/YAML or arbitrary dicts never crash parser; typed errors only.",
+        "status": "passed",
+        "test_node_id": "tests/test_schema.py::test_property_garbage_files_never_crash_loader"
+      },
+      {
+        "category": "Day Counts",
+        "invariant_id": "INV-04",
+        "statement": "All year fractions satisfy yf >= 0 and yf(d, d) == 0.",
+        "status": "passed",
+        "test_node_id": "tests/test_conventions.py::test_property_day_count_non_negative_and_zero_for_identical_dates"
+      },
+      {
+        "category": "Day Counts",
+        "invariant_id": "INV-05",
+        "statement": "Additive ACT conventions satisfy yf(a, b) + yf(b, c) == yf(a, c).",
+        "status": "passed",
+        "test_node_id": "tests/test_conventions.py::test_property_additive_act_conventions"
+      },
+      {
+        "category": "Day Counts",
+        "invariant_id": "INV-06",
+        "statement": "ACT/ACT_IN_CORP is non-additive across Feb 29 and uses /366 vs /365.",
+        "status": "passed",
+        "test_node_id": "tests/test_conventions.py::test_act_act_in_corp_feb29_and_non_additivity"
+      },
+      {
+        "category": "Day Counts",
+        "invariant_id": "INV-07",
+        "statement": "30/360 variants match 32 hand-computed ISDA 2006 Section 4.16 edge cases.",
+        "status": "passed",
+        "test_node_id": "tests/test_conventions.py::test_isda_30_360_family_table"
+      },
+      {
+        "category": "Calendars & Schedule",
+        "invariant_id": "INV-08",
+        "statement": "Adjusted dates are business days; Modified rules never cross month ends.",
+        "status": "passed",
+        "test_node_id": "tests/test_conventions.py::test_property_adjusted_date_is_business_day_and_month_bounds"
+      },
+      {
+        "category": "Calendars & Schedule",
+        "invariant_id": "INV-09",
+        "statement": "Schedule dates increase strictly from issue to maturity without gaps.",
+        "status": "passed",
+        "test_node_id": "tests/test_schedule.py::test_property_schedule_invariants"
+      },
+      {
+        "category": "Pricing & Risk",
+        "invariant_id": "INV-10",
+        "statement": "Round-trip yield -> price -> yield recovers yield < 1e-12 across 1m-40Y.",
+        "status": "passed",
+        "test_node_id": "tests/test_pricing.py::test_property_yield_price_roundtrip_and_invariants"
+      },
+      {
+        "category": "Pricing & Risk",
+        "invariant_id": "INV-11",
+        "statement": "Price decreases in yield, convexity > 0, analytic DV01 matches FD < 1e-6.",
+        "status": "passed",
+        "test_node_id": "tests/test_pricing.py::test_property_yield_price_roundtrip_and_invariants"
+      },
+      {
+        "category": "Pricing & Risk",
+        "invariant_id": "INV-12",
+        "statement": "Regular ACT/ACT_ICMA bond at yield == coupon on coupon date prices at par.",
+        "status": "passed",
+        "test_node_id": "tests/test_pricing.py::test_property_par_on_coupon_date_when_yield_equals_coupon"
+      },
+      {
+        "category": "Pricing & Risk",
+        "invariant_id": "INV-13",
+        "statement": "Sum of principal cash flows equals face_value across all instruments.",
+        "status": "passed",
+        "test_node_id": "tests/test_pricing.py::test_principal_sum_equals_face_all_samples"
+      },
+      {
+        "category": "Curves & Options",
+        "invariant_id": "INV-14",
+        "statement": "Bootstrapped curves reprice inputs < 1e-10; linear/log-linear are local.",
+        "status": "passed",
+        "test_node_id": "tests/test_curves.py::test_sequential_locality_invariant"
+      },
+      {
+        "category": "Curves & Options",
+        "invariant_id": "INV-15",
+        "statement": "Callable YTW <= YTM always; puttable optimal put yield >= YTM always.",
+        "status": "passed",
+        "test_node_id": "tests/test_options.py::test_property_callable_ytw_and_puttable_ytp_invariants"
+      },
+      {
+        "category": "Demand & Elasticity",
+        "invariant_id": "INV-16",
+        "statement": "EBP allotment conserves lots and is row-order invariant in both modes.",
+        "status": "passed",
+        "test_node_id": "tests/test_demand.py::test_row_order_invariance_both_modes"
+      },
+      {
+        "category": "Demand & Elasticity",
+        "invariant_id": "INV-17",
+        "statement": "200-trial calibration achieves [0.90, 0.99] CI coverage; false cov <= 0.20.",
+        "status": "passed",
+        "test_node_id": "tests/test_demand.py::test_constant_elasticity_calibration_200_trials"
+      },
+      {
+        "category": "Demand & Elasticity",
+        "invariant_id": "INV-18",
+        "statement": "Duration-elasticity identity e_P == -e_y / (D_mod * y) holds < 1e-9.",
+        "status": "passed",
+        "test_node_id": "tests/test_demand.py::test_duration_elasticity_identity_within_1e9"
+      },
+      {
+        "category": "FastPath & Parity",
+        "invariant_id": "INV-19",
+        "statement": "10,000-bond vectorized fastpath matches Decimal reference < 1e-9.",
+        "status": "passed",
+        "test_node_id": "tests/test_fastpath.py::test_differential_parity_10000_bonds"
+      },
+      {
+        "category": "Determinism",
+        "invariant_id": "INV-20",
+        "statement": "CLI pipeline produces bit-identical SHA-256 hashes across repeated runs.",
+        "status": "passed",
+        "test_node_id": "tests/test_cli.py::test_cli_run_samples_deterministic"
+      }
+    ]
+  },
+  "junit_source": "artifacts\\junit.xml",
+  "junit_timestamp": "2026-12-04T14:10:23.189402+05:30",
+  "parity": {
+    "convention_notes": {
+      "yield_day_counter": "QuantLib yield/discounting uses ql.ActualActual(ql.ActualActual.ISMA, schedule) while accrued interest uses the bond's own day counter. All 6 conventions achieve < 1e-8 parity on coupon dates (w=1). Mid-period, ACT/ACT_ICMA, ACT/365F, and ACT/360 achieve full < 1e-8 parity; 30/360-family conventions satisfy the exact per-bond identities dirty_ours = dirty_ql * (1 + y/f)^(w_ql - w_ours) and D_ours = D_ql - (w_ql - w_ours)/f within < 1e-8."
+    },
+    "conventions": {
+      "30/360": {
+        "count": 200,
+        "max_error": {
+          "accrued_pct": 1.2434497875801753e-14,
+          "clean_pct": 0.08538849885592015,
+          "convexity": 0.11555150652782231,
+          "dirty_pct": 0.08538849885593436,
+          "modified_duration": 0.006549738940803018,
+          "ytm": 0.010882432488249605
+        },
+        "max_identity_residual": {
+          "dirty_pct_identity": 1.3358203432289883e-12,
+          "macaulay_duration_identity": 3.019806626980426e-14
+        },
+        "status": "full parity after first-period convention adjustment (identity: dirty_ours = dirty_ql * (1 + y/f)^(w_ql - w_ours), D_ours = D_ql - (w_ql - w_ours)/f)"
+      },
+      "30E/360": {
+        "count": 200,
+        "max_error": {
+          "accrued_pct": 1.1102230246251565e-14,
+          "clean_pct": 0.07551305180466272,
+          "convexity": 0.11846123433548428,
+          "dirty_pct": 0.07551305180464851,
+          "modified_duration": 0.006018730288658958,
+          "ytm": 0.007029558389301721
+        },
+        "max_identity_residual": {
+          "dirty_pct_identity": 1.3073986337985843e-12,
+          "macaulay_duration_identity": 7.283063041541027e-14
+        },
+        "status": "full parity after first-period convention adjustment (identity: dirty_ours = dirty_ql * (1 + y/f)^(w_ql - w_ours), D_ours = D_ql - (w_ql - w_ours)/f)"
+      },
+      "30E/360_ISDA": {
+        "count": 200,
+        "max_error": {
+          "accrued_pct": 1.1546319456101628e-14,
+          "clean_pct": 0.06475755140067463,
+          "convexity": 0.07383037510948043,
+          "dirty_pct": 0.06475755140067463,
+          "modified_duration": 0.006306919952573153,
+          "ytm": 0.0034331956262113605
+        },
+        "max_identity_residual": {
+          "dirty_pct_identity": 7.389644451905042e-13,
+          "macaulay_duration_identity": 7.638334409421077e-14
+        },
+        "status": "full parity after first-period convention adjustment (identity: dirty_ours = dirty_ql * (1 + y/f)^(w_ql - w_ours), D_ours = D_ql - (w_ql - w_ours)/f)"
+      },
+      "ACT/360": {
+        "count": 200,
+        "max_error": {
+          "accrued_pct": 1.2434497875801753e-14,
+          "clean_pct": 7.673861546209082e-13,
+          "convexity": 7.105427357601002e-13,
+          "dirty_pct": 7.673861546209082e-13,
+          "modified_duration": 3.019806626980426e-14,
+          "ytm": 3.1086244689504383e-15
+        },
+        "max_identity_residual": null,
+        "status": "full parity"
+      },
+      "ACT/365F": {
+        "count": 200,
+        "max_error": {
+          "accrued_pct": 1.2434497875801753e-14,
+          "clean_pct": 5.826450433232822e-13,
+          "convexity": 6.536993168992922e-13,
+          "dirty_pct": 5.826450433232822e-13,
+          "modified_duration": 3.019806626980426e-14,
+          "ytm": 8.826273045769994e-15
+        },
+        "max_identity_residual": null,
+        "status": "full parity"
+      },
+      "ACT/ACT_ICMA": {
+        "count": 200,
+        "max_error": {
+          "accrued_pct": 1.0880185641326534e-14,
+          "clean_pct": 6.252776074688882e-13,
+          "convexity": 8.242295734817162e-13,
+          "dirty_pct": 6.252776074688882e-13,
+          "modified_duration": 4.085620730620576e-14,
+          "ytm": 4.163336342344337e-15
+        },
+        "max_identity_residual": null,
+        "status": "full parity"
+      }
+    },
+    "disagreements": [],
+    "ex_coupon_case": {
+      "accrued_pct_error": 4.093947403305265e-15,
+      "clean_pct_error": 1.4210854715202004e-14,
+      "status": "full parity"
+    },
+    "excluded_conventions": {
+      "ACT/ACT_IN_CORP": "no external oracle; verified by hand-computed tests",
+      "sebi_corp": "no external oracle; verified by hand-computed tests"
+    },
+    "tolerance": 1e-08
+  },
+  "pricing": {
+    "count": 6,
+    "full_precision_sha256": "aaaf0e3ff11cab8023eecad28ca70b2442df1dcc09d21a7b8d16e20c6f32d03d"
+  },
+  "run_time_sec": null,
+  "versions": {
+    "bondforge": "0.1.0",
+    "jinja2": "3.1.6",
+    "numpy": "2.5.5",
+    "pydantic": "2.14.4",
+    "python": "3.12.16"
+  }
+}
