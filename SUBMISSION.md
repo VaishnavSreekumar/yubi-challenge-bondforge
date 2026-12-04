@@ -12,7 +12,7 @@ Bond pricing requires exact day counts and holiday rules without float drift or 
 
 1. Desk loads NCD term sheet (`JSON`/`YAML`), calendar (`YAML`), quotes (`CSV`/`JSON`), and order book (`CSV`).
 2. `bondforge.io` rejects `float` leaks and validates ISINs (Pydantic v2).
-3. `bondforge.pricing` prices at yield in `Decimal` (clean/dirty/accrued, DV01, convexity, YTW).
+3. `bondforge.pricing` prices in `Decimal` (clean/dirty/accrued, DV01, convexity, YTW).
 4. `bondforge.curves` bootstraps `ACT/365F` zero curves and Z/G/I spreads; `bondforge.demand` clears EBP books (cut-off, integer allotments, elasticity CI).
 5. `bondforge.fastpath` reprices ticks in `float64`, routing stubs and `money_market_final_period` to `Decimal`.
 
@@ -20,7 +20,7 @@ Decision trade-offs: `Decimal` truth + `float64` speed (`< 1e-9` parity) avoids 
 
 ## 3. User Interface
 
-CLI (`bondforge`: `run`, `price`, `bench`, `report`, `gen`, `invariants`). `make run` (`.\scripts\run.ps1`) builds Docker, writing six artifacts in `artifacts/` (see README), including offline `report.html`.
+CLI (`bondforge`: `run`, `price`, `bench`, `report`, `gen`, `invariants`). `make run` (`.\scripts\run.ps1`) builds Docker, writing six artifacts in `artifacts/` (see README), including `report.html`.
 
 ## 4. System Architecture & Technical Approach
 
@@ -53,7 +53,7 @@ Env: `Windows-11-10.0.26200-SP0`, 28-core, Python `3.12.16`, NumPy `2.5.5`:
 - **Decimal vs. speed:** `Decimal`: `~880 us/bond` (`evidence/benchmarks.json`); cached `float64` matrices trade `30.64 us/bond` setup for `1.51M bonds/s`.
 - **Padding vs. ragged:** Padded `(N, K)` uses `1514 MB` at `1M` for vectorized `np.exp`; `chunk_size` caps RAM `< 500 MB`.
 - **Smoothness vs. locality:** Fritsch-Carlson gives $C^1$ $\ln DF$ (continuous forwards) with non-local tangents.
-- **Deterministic YTW vs. stochastic:** Avoids lattice overhead for deterministic option schedules.
+- **Deterministic YTW vs. stochastic:** Avoids lattice overhead for deterministic schedules.
 - **10x bottleneck:** At 10M bonds, Python schedule setup (`~30 us/bond`) dominates; streaming Parquet into mmap cache + C/Rust SIMD fixes it.
 
 ## 8. AI Assistance Audit Log
