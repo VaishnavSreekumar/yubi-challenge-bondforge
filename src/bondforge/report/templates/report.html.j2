@@ -232,7 +232,7 @@
         <th>Convention</th><th class="num">Count</th><th>Status</th>
         <th class="num">Accrued Err</th><th class="num">Clean Err</th><th class="num">Dirty Err</th>
         <th class="num">YTM Err</th><th class="num">ModDur Err</th><th class="num">Conv Err</th>
-        <th>Analytical Mid-Period Bound</th>
+        <th>Max Identity Residual</th>
       </tr>
     </thead>
     <tbody>
@@ -241,10 +241,8 @@
         <td class="mono">{{ conv }}</td>
         <td class="num">{{ cdata.count }}</td>
         <td>
-          {% if cdata.status == "full parity" %}
+          {% if cdata.status.startswith("full parity") %}
           <span class="badge badge-pass">{{ cdata.status }}</span>
-          {% elif cdata.status.startswith("parity on coupon dates") %}
-          <span class="badge badge-none">{{ cdata.status }}</span>
           {% else %}
           <span class="badge badge-fail">{{ cdata.status }}</span>
           {% endif %}
@@ -255,7 +253,7 @@
         <td class="num">{{ "%.2e"|format(cdata.max_error.ytm) }}</td>
         <td class="num">{{ "%.2e"|format(cdata.max_error.modified_duration) }}</td>
         <td class="num">{{ "%.2e"|format(cdata.max_error.convexity) }}</td>
-        <td class="mono">{{ "%.4f"|format(cdata.analytical_mid_period_bound) if cdata.analytical_mid_period_bound is not none else "n/a (< 1e-8)" }}</td>
+        <td class="mono">{% if cdata.max_identity_residual %}dirty={{ "%.2e"|format(cdata.max_identity_residual.dirty_pct_identity) }}, D={{ "%.2e"|format(cdata.max_identity_residual.macaulay_duration_identity) }}{% else %}n/a (< 1e-8){% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>

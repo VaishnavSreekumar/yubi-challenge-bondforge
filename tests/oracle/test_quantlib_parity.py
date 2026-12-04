@@ -64,8 +64,9 @@ def _parity_collector() -> Iterator[dict[str, Any]]:
                 "QuantLib yield/discounting uses ql.ActualActual(ql.ActualActual.ISMA, schedule) "
                 "while accrued interest uses the bond's own day counter. All 6 conventions achieve "
                 "< 1e-8 parity on coupon dates (w=1). Mid-period, ACT/ACT_ICMA, ACT/365F, and "
-                "ACT/360 achieve full < 1e-8 parity; 30/360-family conventions differ within the "
-                "exact analytical bound from first-period w using 30/360 vs actual days."
+                "ACT/360 achieve full < 1e-8 parity; 30/360-family conventions satisfy the exact "
+                "per-bond identities dirty_ours = dirty_ql * (1 + y/f)^(w_ql - w_ours) and "
+                "D_ours = D_ql - (w_ql - w_ours)/f within < 1e-8."
             )
         },
         "disagreements": [],
@@ -123,30 +124,26 @@ def _pick_settlement_date(
     return max(issue, min(cand, mat - timedelta(days=10)))
 
 
-def _analytical_first_period_bound(
+def _first_period_fractions(
     sheet: TermSheet,
     flows: Sequence[Any],
     settle: date,
-    ytm_dec: Decimal,
-    dirty_pct_bf: float,
-) -> float:
-    """Analytical |P_dirty(w_BF) - P_dirty(w_QL_ISMA)| from first-period fraction difference."""
+) -> tuple[float, float, int]:
+    """Return (w_ours, w_ql_actual, freq_int) computed independently for the first period."""
     future = [cf for cf in flows if (cf.unadjusted_end or cf.accrual_end) > settle]
     cf0 = future[0]
     p_start = cf0.unadjusted_start or cf0.accrual_start
     p_end = cf0.unadjusted_end or cf0.accrual_end
+    f_int = {Frequency.ANNUAL: 1, Frequency.SEMI_ANNUAL: 2, Frequency.QUARTERLY: 4}[sheet.frequency]
     if settle <= p_start:
-        return 0.0
+        return 1.0, 1.0, f_int
     dc_impl = get_day_count(sheet.day_count)
     ctx = DayCountContext()
     denom = dc_impl.year_fraction(p_start, p_end, ctx)
-    w_bf = float(dc_impl.year_fraction(settle, p_end, ctx) / denom) if denom > 0 else 1.0
+    w_ours = float(dc_impl.year_fraction(settle, p_end, ctx) / denom) if denom > 0 else 1.0
     act_denom = (p_end - p_start).days
     w_ql = (p_end - settle).days / act_denom if act_denom > 0 else 1.0
-    dw = w_bf - w_ql
-    f = {Frequency.ANNUAL: 1, Frequency.SEMI_ANNUAL: 2, Frequency.QUARTERLY: 4}[sheet.frequency]
-    base = 1.0 + float(ytm_dec) / f
-    return float(abs(dirty_pct_bf * (1.0 - (base**dw))))
+    return w_ours, w_ql, f_int
 
 
 def _compare_200_bonds(
@@ -155,7 +152,7 @@ def _compare_200_bonds(
     *,
     coupon_date_only: bool = False,
     near_coupon_only: bool = False,
-) -> tuple[dict[str, float], float, list[dict[str, Any]], dict[str, Any] | None]:
+) -> tuple[dict[str, float], dict[str, float], list[dict[str, Any]], dict[str, Any] | None]:
     freqs = [Frequency.ANNUAL, Frequency.SEMI_ANNUAL, Frequency.QUARTERLY]
     rng = np.random.default_rng(seed)
     max_errs = {
@@ -166,7 +163,10 @@ def _compare_200_bonds(
         "modified_duration": 0.0,
         "convexity": 0.0,
     }
-    max_analytical_bound = 0.0
+    max_identity_res = {
+        "dirty_pct_identity": 0.0,
+        "macaulay_duration_identity": 0.0,
+    }
     disagreements: list[dict[str, Any]] = []
     worst: dict[str, Any] | None = None
     worst_err = -1.0
@@ -240,6 +240,9 @@ def _compare_200_bonds(
         ql_mod_dur = ql.BondFunctions.duration(
             ql_bond, y_f, ql_yield_dc, ql.Compounded, ql_f, ql.Duration.Modified, ql_settle
         )
+        ql_mac_dur = ql.BondFunctions.duration(
+            ql_bond, y_f, ql_yield_dc, ql.Compounded, ql_f, ql.Duration.Macaulay, ql_settle
+        )
         ql_conv = ql.BondFunctions.convexity(
             ql_bond, y_f, ql_yield_dc, ql.Compounded, ql_f, ql_settle
         )
@@ -275,37 +278,50 @@ def _compare_200_bonds(
                 if v >= _TOL and worst is not None:
                     disagreements.append(worst)
         else:
-            bound_i = _analytical_first_period_bound(
-                sheet, flows, settle, ytm_dec, float(bf_p.dirty_pct)
+            w_ours, w_ql, f_int = _first_period_fractions(sheet, flows, settle)
+            dw = w_ql - w_ours
+            expected_dirty = ql_dirty * ((1.0 + y_f / f_int) ** dw)
+            expected_mac = ql_mac_dur - (dw / f_int)
+            dirty_id_err = abs(float(bf_p.dirty_pct) - expected_dirty)
+            mac_id_err = abs(float(bf_r.macaulay_duration) - expected_mac)
+            ql_clean_id_err = abs(ql_clean - (ql_dirty - ql_acc))
+            bf_clean_id_err = abs(float(bf_p.clean_pct - (bf_p.dirty_pct - bf_p.accrued_pct)))
+
+            max_identity_res["dirty_pct_identity"] = max(
+                max_identity_res["dirty_pct_identity"], dirty_id_err
             )
-            max_analytical_bound = max(max_analytical_bound, bound_i)
-            # Accrued must still match < _TOL; clean/dirty must match analytical Δw bound < _TOL
-            if errs["accrued_pct"] >= _TOL:
-                disagreements.append(
-                    {
+            max_identity_res["macaulay_duration_identity"] = max(
+                max_identity_res["macaulay_duration_identity"], mac_id_err
+            )
+
+            checks = {
+                "accrued_pct": errs["accrued_pct"],
+                "dirty_pct_identity": dirty_id_err,
+                "macaulay_duration_identity": mac_id_err,
+                "ql_clean_identity": ql_clean_id_err,
+                "bf_clean_identity": bf_clean_id_err,
+            }
+            for k, v in checks.items():
+                if v > worst_err:
+                    worst_err = v
+                    worst = {
                         "convention": dc.value,
                         "idx": idx,
-                        "metric": "accrued_pct",
-                        "error": errs["accrued_pct"],
+                        "metric": k,
+                        "error": v,
+                        "w_ours": w_ours,
+                        "w_ql": w_ql,
+                        "issue": issue.isoformat(),
+                        "maturity": mat.isoformat(),
+                        "settle": settle.isoformat(),
+                        "freq": freq.value,
+                        "coupon": str(coupon_dec),
+                        "ytm": str(ytm_dec),
                     }
-                )
-            resid_clean = abs(errs["clean_pct"] - bound_i)
-            if resid_clean >= _TOL:
-                worst = {
-                    "convention": dc.value,
-                    "idx": idx,
-                    "metric": "clean_pct_vs_analytical_bound",
-                    "observed_err": errs["clean_pct"],
-                    "analytical_bound": bound_i,
-                    "residual": resid_clean,
-                    "issue": issue.isoformat(),
-                    "maturity": mat.isoformat(),
-                    "settle": settle.isoformat(),
-                    "freq": freq.value,
-                }
-                disagreements.append(worst)
+                if v >= _TOL and worst is not None:
+                    disagreements.append(worst)
 
-    return max_errs, max_analytical_bound, disagreements, worst
+    return max_errs, max_identity_res, disagreements, worst
 
 
 @pytest.mark.oracle
@@ -321,23 +337,26 @@ def test_quantlib_coupon_date_parity_by_convention(dc: DayCount) -> None:
 @pytest.mark.oracle
 @pytest.mark.parametrize("dc", _CONVENTIONS, ids=lambda dc: dc.value)
 def test_quantlib_parity_by_convention(dc: DayCount, _parity_collector: dict[str, Any]) -> None:
-    """Mid-period parity: full < 1e-8 for ACT/*; analytical w-bound check for 30/360 family."""
+    """Mid-period parity: full < 1e-8 for ACT/*; exact w-adjustment identity for 30/360 family."""
     seed = 202612 + _CONVENTIONS.index(dc) * 1000
-    max_errs, analytical_bound, disagreements, worst = _compare_200_bonds(dc, seed)
+    max_errs, max_identity_res, disagreements, worst = _compare_200_bonds(dc, seed)
     if dc in _ACTUAL_W_CONVENTIONS:
         status = "full parity" if not disagreements else "fail"
+        id_payload: dict[str, float] | None = None
     elif not disagreements:
         status = (
-            f"parity on coupon dates; mid-period difference within analytical bound "
-            f"{analytical_bound:.4f} (convention difference: BondForge first-period w uses "
-            f"{dc.value} while QuantLib ISMA uses actual days)"
+            "full parity after first-period convention adjustment "
+            "(identity: dirty_ours = dirty_ql * (1 + y/f)^(w_ql - w_ours), "
+            "D_ours = D_ql - (w_ql - w_ours)/f)"
         )
+        id_payload = max_identity_res
     else:
         status = "fail"
+        id_payload = max_identity_res
 
     _parity_collector["conventions"][dc.value] = {
         "count": 200,
-        "analytical_mid_period_bound": (None if dc in _ACTUAL_W_CONVENTIONS else analytical_bound),
+        "max_identity_residual": id_payload,
         "max_error": max_errs,
         "status": status,
     }
