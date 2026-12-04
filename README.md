@@ -19,10 +19,10 @@ Running `make run` (or `.\scripts\run.ps1`) executes `bondforge run --input data
 - `artifacts/validated_term_sheets.json` — validated Pydantic term sheets (`6` sample instruments).
 - `artifacts/pricing.json` — full-precision `Decimal` pricing, risk measures, and `full_precision_sha256` determinism hash.
 - `artifacts/bookbuild.json` — EBP allotment, cut-off yield/price, point/arc/yield elasticity, and 2,000-resample bootstrap CI for `orderbook_01_in_gsec.csv` and `orderbook_02_in_corp_ncd.csv`.
-- `artifacts/benchmarks.json` — quick-mode latency, throughput, and routing split (`1,855,127 bonds/s` pricing-only / `33,712 bonds/s` end-to-end at `N=10,000`, `1,450.4x` vs. extrapolated reference in `artifacts/benchmarks.json`).
+- `artifacts/benchmarks.json` — quick-mode latency, throughput, and routing split (full `N=10,000` baseline in `evidence/benchmarks.json`: `1,328,950 bonds/s` pricing-only / `33,788 bonds/s` end-to-end, `1,169.8x` vs. extrapolated reference).
 - `artifacts/evaluation_report.json` & `artifacts/report.html` — machine-readable summary and offline HTML report with inline SVG charts, QuantLib parity table, and JUnit-backed invariant board.
 
-In full benchmark mode (`uv run bondforge bench`, `benchmarks/RESULTS.md`), `N=1,000,000` achieves `1,547,563 bonds/s` pricing-only (`1,359.2x` vs. extrapolated reference `878.3 us/bond`), `32,183 bonds/s` end-to-end (`30.43 us/bond` cache build), and `1514.17 MB` peak `tracemalloc` memory (`100.0%` fast path).
+In full benchmark mode (`uv run bondforge bench`, `evidence/benchmarks.json`), `N=1,000,000` achieves `1,509,733 bonds/s` pricing-only (`1,329.0x` vs. extrapolated reference `880.27 us/bond`), `31,944 bonds/s` end-to-end (`30.64 us/bond` cache build), and `1514.17 MB` peak `tracemalloc` memory (`100.0%` fast path).
 
 ## Architecture
 
@@ -73,7 +73,7 @@ uv run pytest tests/oracle -m oracle  # QuantLib parity suite -> artifacts/parit
 
 | Dimension | Supported Values | Reference |
 | :--- | :--- | :--- |
-| Day Counts | `ACT/ACT_ICMA`, `ACT/ACT_ISDA`, `ACT/ACT_IN_CORP`, `ACT/365F`, `ACT/360`, `30/360`, `30E/360`, `30E/360_ISDA` | ISDA 2006 §4.16, ICMA Rule 251, RBI/FIMMDA |
+| Day Counts | `ACT/ACT_ICMA`, `ACT/ACT_ISDA`, `ACT/ACT_IN_CORP`, `ACT/365F`, `ACT/360`, `30/360`, `30E/360`, `30E/360_ISDA` | ISDA 2006 §4.16, ICMA Rule 251, RBI G-Sec primer (`30/360`; month-end variant assumed, ADR-0003); SEBI rule to be verified (ADR-0003) |
 | Business-Day Rules | `following`, `modified_following`, `preceding`, `modified_preceding`, `unadjusted`, `sebi_corp` | [docs/adr/0003-indian-market-conventions.md](docs/adr/0003-indian-market-conventions.md) |
 | Frequencies | `annual` (1), `semi_annual` (2), `quarterly` (4), `monthly` (12), `zero` (0) | [src/bondforge/io/schema.py](src/bondforge/io/schema.py) |
 | Coupon / Structure | `fixed`, `zero`, `step_up`, `amortising`, `discount_bill`, callable, puttable, ex-dividend (`record_date_days`) | [src/bondforge/instruments/cashflows.py](src/bondforge/instruments/cashflows.py) |

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import json
 import re
 import subprocess
 import sys
@@ -13,6 +14,7 @@ from bondforge.invariants import INVARIANT_REGISTRY
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 
 _NODE_ID_RE = re.compile(r"(tests/[A-Za-z0-9_./-]+\.py::[A-Za-z0-9_]+)")
+_BONDS_PER_SEC_RE = re.compile(r"([\d,]+(?:\.\d+)?)\s+bonds/s")
 _MD_LINK_RE = re.compile(r"\[[^\]]+\]\(([^)#]+)(?:#[^)]*)?\)")
 _BACKTICK_PATH_RE = re.compile(
     r"`((?:src|tests|docs|data|scripts|benchmarks)/[A-Za-z0-9_./*-]+"
@@ -97,3 +99,31 @@ def test_submission_wordcount_under_800() -> None:
     """SUBMISSION.md must stay <= 800 words (including tables and header)."""
     words = len((_REPO_ROOT / "SUBMISSION.md").read_text(encoding="utf-8").split())
     assert words <= 800, f"SUBMISSION.md has {words} words (max 800)"
+
+
+def test_documented_bonds_per_sec_match_benchmarks() -> None:
+    """Every 'bonds/s' figure in README.md and REVIEWER_GUIDE.md must match benchmarks.json."""
+    allowed_rounded: set[int] = set()
+    for rel in ("evidence/benchmarks.json", "artifacts/benchmarks.json"):
+        p = _REPO_ROOT / rel
+        if not p.is_file():
+            continue
+        data = json.loads(p.read_text(encoding="utf-8"))
+        for row in data.get("throughput", []):
+            for key in ("fast_pricing_only_bonds_per_sec", "fast_end_to_end_bonds_per_sec"):
+                mean_val = row.get(key, {}).get("mean")
+                if isinstance(mean_val, (int, float)):
+                    allowed_rounded.add(round(float(mean_val)))
+            ref_val = row.get("reference_extrapolated_bonds_per_sec")
+            if isinstance(ref_val, (int, float)):
+                allowed_rounded.add(round(float(ref_val)))
+
+    assert allowed_rounded, "no benchmark throughput values found"
+    mismatches: list[str] = []
+    for doc_name in ("README.md", "REVIEWER_GUIDE.md"):
+        text = (_REPO_ROOT / doc_name).read_text(encoding="utf-8")
+        for match in _BONDS_PER_SEC_RE.findall(text):
+            val = round(float(match.replace(",", "")))
+            if val not in allowed_rounded:
+                mismatches.append(f"{doc_name}: {match} bonds/s")
+    assert not mismatches, f"Stale bonds/s figures in docs: {mismatches}"

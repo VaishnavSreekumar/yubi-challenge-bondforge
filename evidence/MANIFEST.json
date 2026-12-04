@@ -6,6 +6,7 @@
     "uv run bondforge report"
   ],
   "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "engine_code_unchanged_since": "2e712a0",
   "git_sha": "2e712a0be693847c1552c0d6129bda858ead4535",
   "numpy": "2.5.5",
   "os": "Windows-11-10.0.26200-SP0",
