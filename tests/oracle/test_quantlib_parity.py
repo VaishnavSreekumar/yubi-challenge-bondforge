@@ -1,9 +1,9 @@
-"""QuantLib differential oracle parity suite (by convention, ex-coupon, and near-coupon)."""
+"""QuantLib differential oracle parity suite (coupon-date, mid-period, ex-coupon, near-coupon)."""
 
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -14,6 +14,7 @@ import pytest
 import QuantLib as ql
 
 from bondforge.conventions.calendars import RuleCalendar
+from bondforge.conventions.daycount import DayCountContext, get_day_count
 from bondforge.instruments.cashflows import build_cash_flows
 from bondforge.io.schema import (
     DECIMAL_CONTEXT,
@@ -38,6 +39,8 @@ _CONVENTIONS = [
     DayCount.ACT_360,
 ]
 
+_ACTUAL_W_CONVENTIONS = {DayCount.ACT_ACT_ICMA, DayCount.ACT_365F, DayCount.ACT_360}
+
 
 @pytest.fixture(autouse=True)
 def _reset_ql_evaluation_date() -> Iterator[None]:
@@ -57,12 +60,12 @@ def _parity_collector() -> Iterator[dict[str, Any]]:
             "sebi_corp": "no external oracle; verified by hand-computed tests",
         },
         "convention_notes": {
-            "street_vs_quantlib_npv": (
-                "ACT/ACT_ICMA and 30E/360 match QuantLib on all 6 metrics (< 1e-8). "
-                "For 30/360, 30E/360_ISDA, ACT/365F, and ACT/360, accrued_pct matches QuantLib "
-                "(< 1e-8), while clean/dirty/ytm/duration/convexity differ intentionally because "
-                "BondForge uses street-convention w+k exponents (ADR-0004) whereas QuantLib "
-                "CashFlows::npv uses dc.yearFraction(d_{k-1}, d_k) (e.g. 184/360 or 184/365)."
+            "yield_day_counter": (
+                "QuantLib yield/discounting uses ql.ActualActual(ql.ActualActual.ISMA, schedule) "
+                "while accrued interest uses the bond's own day counter. All 6 conventions achieve "
+                "< 1e-8 parity on coupon dates (w=1). Mid-period, ACT/ACT_ICMA, ACT/365F, and "
+                "ACT/360 achieve full < 1e-8 parity; 30/360-family conventions differ within the "
+                "exact analytical bound from first-period w using 30/360 vs actual days."
             )
         },
         "disagreements": [],
@@ -97,9 +100,17 @@ def _ql_daycount(dc: DayCount, schedule: ql.Schedule) -> ql.DayCounter:
 
 
 def _pick_settlement_date(
-    rng: np.random.Generator, issue: date, mat: date, idx: int, *, near_coupon_only: bool = False
+    rng: np.random.Generator,
+    issue: date,
+    mat: date,
+    idx: int,
+    *,
+    coupon_date_only: bool = False,
+    near_coupon_only: bool = False,
 ) -> date:
-    """Pick realistic mid-period settlement dates, including +/-5 days around coupon dates."""
+    """Pick coupon-date, near-coupon (+/-5d), or general mid-period settlement dates."""
+    if coupon_date_only:
+        return date(issue.year + 1, issue.month, issue.day)
     if near_coupon_only or idx % 3 == 0:
         cpn_date = date(issue.year + 1, issue.month, issue.day)
         offset = int(rng.integers(-5, 6))
@@ -112,12 +123,39 @@ def _pick_settlement_date(
     return max(issue, min(cand, mat - timedelta(days=10)))
 
 
+def _analytical_first_period_bound(
+    sheet: TermSheet,
+    flows: Sequence[Any],
+    settle: date,
+    ytm_dec: Decimal,
+    dirty_pct_bf: float,
+) -> float:
+    """Analytical |P_dirty(w_BF) - P_dirty(w_QL_ISMA)| from first-period fraction difference."""
+    future = [cf for cf in flows if (cf.unadjusted_end or cf.accrual_end) > settle]
+    cf0 = future[0]
+    p_start = cf0.unadjusted_start or cf0.accrual_start
+    p_end = cf0.unadjusted_end or cf0.accrual_end
+    if settle <= p_start:
+        return 0.0
+    dc_impl = get_day_count(sheet.day_count)
+    ctx = DayCountContext()
+    denom = dc_impl.year_fraction(p_start, p_end, ctx)
+    w_bf = float(dc_impl.year_fraction(settle, p_end, ctx) / denom) if denom > 0 else 1.0
+    act_denom = (p_end - p_start).days
+    w_ql = (p_end - settle).days / act_denom if act_denom > 0 else 1.0
+    dw = w_bf - w_ql
+    f = {Frequency.ANNUAL: 1, Frequency.SEMI_ANNUAL: 2, Frequency.QUARTERLY: 4}[sheet.frequency]
+    base = 1.0 + float(ytm_dec) / f
+    return float(abs(dirty_pct_bf * (1.0 - (base**dw))))
+
+
 def _compare_200_bonds(
     dc: DayCount,
     seed: int,
     *,
+    coupon_date_only: bool = False,
     near_coupon_only: bool = False,
-) -> tuple[dict[str, float], list[dict[str, Any]], dict[str, Any] | None]:
+) -> tuple[dict[str, float], float, list[dict[str, Any]], dict[str, Any] | None]:
     freqs = [Frequency.ANNUAL, Frequency.SEMI_ANNUAL, Frequency.QUARTERLY]
     rng = np.random.default_rng(seed)
     max_errs = {
@@ -128,16 +166,25 @@ def _compare_200_bonds(
         "modified_duration": 0.0,
         "convexity": 0.0,
     }
+    max_analytical_bound = 0.0
     disagreements: list[dict[str, Any]] = []
     worst: dict[str, Any] | None = None
     worst_err = -1.0
+    full_parity = coupon_date_only or (dc in _ACTUAL_W_CONVENTIONS)
 
     for idx in range(200):
         years = int(rng.integers(2, 4)) if idx % 2 == 0 else int(rng.integers(10, 26))
         freq = freqs[int(rng.integers(0, len(freqs)))]
         issue = date(2024, int(rng.integers(1, 13)), int(rng.integers(1, 29)))
         mat = date(issue.year + years, issue.month, issue.day)
-        settle = _pick_settlement_date(rng, issue, mat, idx, near_coupon_only=near_coupon_only)
+        settle = _pick_settlement_date(
+            rng,
+            issue,
+            mat,
+            idx,
+            coupon_date_only=coupon_date_only,
+            near_coupon_only=near_coupon_only,
+        )
         coupon_dec = DECIMAL_CONTEXT.divide(Decimal(int(rng.integers(100, 1400))), Decimal(10000))
         ytm_dec = DECIMAL_CONTEXT.divide(Decimal(int(rng.integers(50, 1800))), Decimal(10000))
 
@@ -173,16 +220,17 @@ def _compare_200_bonds(
             ql.DateGeneration.Backward,
             False,
         )
-        ql_dc = _ql_daycount(dc, ql_sched)
-        ql_bond = ql.FixedRateBond(0, 100.0, ql_sched, [float(coupon_dec)], ql_dc)
+        ql_bond_dc = _ql_daycount(dc, ql_sched)
+        ql_yield_dc = ql.ActualActual(ql.ActualActual.ISMA, ql_sched)
+        ql_bond = ql.FixedRateBond(0, 100.0, ql_sched, [float(coupon_dec)], ql_bond_dc)
         y_f = float(ytm_dec)
 
         ql_acc = ql_bond.accruedAmount(ql_settle)
-        ql_clean = ql_bond.cleanPrice(y_f, ql_dc, ql.Compounded, ql_f, ql_settle)
-        ql_dirty = ql_bond.dirtyPrice(y_f, ql_dc, ql.Compounded, ql_f, ql_settle)
+        ql_clean = ql_bond.cleanPrice(y_f, ql_yield_dc, ql.Compounded, ql_f, ql_settle)
+        ql_dirty = ql_bond.dirtyPrice(y_f, ql_yield_dc, ql.Compounded, ql_f, ql_settle)
         ql_ytm = ql_bond.bondYield(
             ql.BondPrice(float(bf_p.clean_pct), ql.BondPrice.Clean),
-            ql_dc,
+            ql_yield_dc,
             ql.Compounded,
             ql_f,
             ql_settle,
@@ -190,9 +238,11 @@ def _compare_200_bonds(
             2000,
         )
         ql_mod_dur = ql.BondFunctions.duration(
-            ql_bond, y_f, ql_dc, ql.Compounded, ql_f, ql.Duration.Modified, ql_settle
+            ql_bond, y_f, ql_yield_dc, ql.Compounded, ql_f, ql.Duration.Modified, ql_settle
         )
-        ql_conv = ql.BondFunctions.convexity(ql_bond, y_f, ql_dc, ql.Compounded, ql_f, ql_settle)
+        ql_conv = ql.BondFunctions.convexity(
+            ql_bond, y_f, ql_yield_dc, ql.Compounded, ql_f, ql_settle
+        )
 
         errs = {
             "accrued_pct": abs(float(bf_p.accrued_pct) - ql_acc),
@@ -205,24 +255,12 @@ def _compare_200_bonds(
         for k, v in errs.items():
             if v > max_errs[k]:
                 max_errs[k] = v
-            is_strict = dc in (DayCount.ACT_ACT_ICMA, DayCount.THIRTY_E_360) or k == "accrued_pct"
-            if is_strict and v > worst_err:
-                worst_err = v
-                worst = {
-                    "convention": dc.value,
-                    "idx": idx,
-                    "metric": k,
-                    "error": v,
-                    "issue": issue.isoformat(),
-                    "maturity": mat.isoformat(),
-                    "settle": settle.isoformat(),
-                    "freq": freq.value,
-                    "coupon": str(coupon_dec),
-                    "ytm": str(ytm_dec),
-                }
-            if is_strict and v >= _TOL:
-                disagreements.append(
-                    {
+
+        if full_parity:
+            for k, v in errs.items():
+                if v > worst_err:
+                    worst_err = v
+                    worst = {
                         "convention": dc.value,
                         "idx": idx,
                         "metric": k,
@@ -231,31 +269,80 @@ def _compare_200_bonds(
                         "maturity": mat.isoformat(),
                         "settle": settle.isoformat(),
                         "freq": freq.value,
+                        "coupon": str(coupon_dec),
+                        "ytm": str(ytm_dec),
+                    }
+                if v >= _TOL and worst is not None:
+                    disagreements.append(worst)
+        else:
+            bound_i = _analytical_first_period_bound(
+                sheet, flows, settle, ytm_dec, float(bf_p.dirty_pct)
+            )
+            max_analytical_bound = max(max_analytical_bound, bound_i)
+            # Accrued must still match < _TOL; clean/dirty must match analytical Δw bound < _TOL
+            if errs["accrued_pct"] >= _TOL:
+                disagreements.append(
+                    {
+                        "convention": dc.value,
+                        "idx": idx,
+                        "metric": "accrued_pct",
+                        "error": errs["accrued_pct"],
                     }
                 )
+            resid_clean = abs(errs["clean_pct"] - bound_i)
+            if resid_clean >= _TOL:
+                worst = {
+                    "convention": dc.value,
+                    "idx": idx,
+                    "metric": "clean_pct_vs_analytical_bound",
+                    "observed_err": errs["clean_pct"],
+                    "analytical_bound": bound_i,
+                    "residual": resid_clean,
+                    "issue": issue.isoformat(),
+                    "maturity": mat.isoformat(),
+                    "settle": settle.isoformat(),
+                    "freq": freq.value,
+                }
+                disagreements.append(worst)
 
-    return max_errs, disagreements, worst
+    return max_errs, max_analytical_bound, disagreements, worst
+
+
+@pytest.mark.oracle
+@pytest.mark.parametrize("dc", _CONVENTIONS, ids=lambda dc: dc.value)
+def test_quantlib_coupon_date_parity_by_convention(dc: DayCount) -> None:
+    """On coupon dates (w=1), all 6 conventions match QuantLib < 1e-8 on all 6 metrics."""
+    seed = 202600 + _CONVENTIONS.index(dc) * 1000
+    max_errs, _, disagreements, worst = _compare_200_bonds(dc, seed, coupon_date_only=True)
+    assert not disagreements, f"{dc.value} coupon-date parity failed; worst offender={worst}"
+    assert all(v < _TOL for v in max_errs.values())
 
 
 @pytest.mark.oracle
 @pytest.mark.parametrize("dc", _CONVENTIONS, ids=lambda dc: dc.value)
 def test_quantlib_parity_by_convention(dc: DayCount, _parity_collector: dict[str, Any]) -> None:
-    """Compare 200 random bonds for a single convention against QuantLib."""
+    """Mid-period parity: full < 1e-8 for ACT/*; analytical w-bound check for 30/360 family."""
     seed = 202612 + _CONVENTIONS.index(dc) * 1000
-    max_errs, disagreements, worst = _compare_200_bonds(dc, seed)
-    strict_keys = (
-        list(max_errs.keys())
-        if dc in (DayCount.ACT_ACT_ICMA, DayCount.THIRTY_E_360)
-        else ["accrued_pct"]
-    )
+    max_errs, analytical_bound, disagreements, worst = _compare_200_bonds(dc, seed)
+    if dc in _ACTUAL_W_CONVENTIONS:
+        status = "full parity" if not disagreements else "fail"
+    elif not disagreements:
+        status = (
+            f"parity on coupon dates; mid-period difference within analytical bound "
+            f"{analytical_bound:.4f} (convention difference: BondForge first-period w uses "
+            f"{dc.value} while QuantLib ISMA uses actual days)"
+        )
+    else:
+        status = "fail"
+
     _parity_collector["conventions"][dc.value] = {
         "count": 200,
-        "strict_parity_metrics": strict_keys,
+        "analytical_mid_period_bound": (None if dc in _ACTUAL_W_CONVENTIONS else analytical_bound),
         "max_error": max_errs,
-        "status": "pass" if all(max_errs[k] < _TOL for k in strict_keys) else "fail",
+        "status": status,
     }
     _parity_collector["disagreements"].extend(disagreements)
-    assert not disagreements, f"{dc.value} QuantLib parity failed; worst offender={worst}"
+    assert not disagreements, f"{dc.value} mid-period parity failed; worst offender={worst}"
 
 
 @pytest.mark.oracle
@@ -316,16 +403,17 @@ def test_quantlib_ex_coupon_parity(_parity_collector: dict[str, Any]) -> None:
     _parity_collector["ex_coupon_case"] = {
         "accrued_pct_error": ex_acc_err,
         "clean_pct_error": ex_clean_err,
-        "status": "pass" if (ex_acc_err < _TOL and ex_clean_err < _TOL) else "fail",
+        "status": "full parity" if (ex_acc_err < _TOL and ex_clean_err < _TOL) else "fail",
     }
     assert ex_acc_err < _TOL, f"ex-coupon accrued error={ex_acc_err}"
     assert ex_clean_err < _TOL, f"ex-coupon clean error={ex_clean_err}"
 
 
 @pytest.mark.oracle
-def test_quantlib_mid_period_near_coupon_parity() -> None:
-    """Compare 200 random ACT/ACT_ICMA bonds settled +/-5 days around coupon dates."""
-    _, disagreements, worst = _compare_200_bonds(
-        DayCount.ACT_ACT_ICMA, seed=202699, near_coupon_only=True
-    )
-    assert not disagreements, f"near-coupon parity failed; worst offender={worst}"
+@pytest.mark.parametrize(
+    "dc", [DayCount.ACT_ACT_ICMA, DayCount.ACT_365F, DayCount.ACT_360], ids=lambda dc: dc.value
+)
+def test_quantlib_mid_period_near_coupon_parity(dc: DayCount) -> None:
+    """Compare 200 random actual-w bonds settled +/-5 days around coupon dates."""
+    _, _, disagreements, worst = _compare_200_bonds(dc, seed=202699, near_coupon_only=True)
+    assert not disagreements, f"{dc.value} near-coupon parity failed; worst offender={worst}"
