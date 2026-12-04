@@ -95,10 +95,10 @@ def test_all_documented_file_paths_exist() -> None:
     assert not missing, f"Broken file paths in documentation: {missing}"
 
 
-def test_submission_wordcount_under_800() -> None:
-    """SUBMISSION.md must stay <= 800 words (including tables and header)."""
+def test_submission_wordcount_under_750() -> None:
+    """SUBMISSION.md must stay <= 750 words (including tables and header)."""
     words = len((_REPO_ROOT / "SUBMISSION.md").read_text(encoding="utf-8").split())
-    assert words <= 800, f"SUBMISSION.md has {words} words (max 800)"
+    assert words <= 750, f"SUBMISSION.md has {words} words (max 750)"
 
 
 def test_documented_bonds_per_sec_match_benchmarks() -> None:

@@ -1,11 +1,11 @@
-"""Count words in SUBMISSION.md (including tables and header) and enforce <= 800 words."""
+"""Count words in SUBMISSION.md (including tables and header) and enforce <= 750 words."""
 
 from __future__ import annotations
 
 import sys
 from pathlib import Path
 
-MAX_WORDS = 800
+MAX_WORDS = 750
 
 
 def count_words(path: Path) -> int:
