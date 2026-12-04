@@ -2,7 +2,7 @@ Submission Header: Problem 1 – High-Precision Bond Pricing Engine
 Candidate Name: Vaishnav Sreekumar
 Institution & Roll Identifier: VIT Bhopal | 23BCE11411
 GitHub Repository Link: https://github.com/VaishnavSreekumar/yubi-challenge-bondforge
-Target Commit Hash: <TO_BE_FILLED_AT_FREEZE>
+Target Commit Hash: 5f7bfe7 (code freeze; the submitted commit differs only by this line)
 
 ## 1. Problem Definition
 
