@@ -20,7 +20,7 @@ Decision trade-offs: `Decimal` truth + `float64` speed (`< 1e-9` parity) avoids 
 
 ## 3. User Interface
 
-Typer CLI (`bondforge`: `run`, `price`, `bench`, `report`, `gen`, `invariants`). `make run` (`.\scripts\run.ps1`) builds Docker and writes six artifacts in `artifacts/` (see README), including offline `report.html`.
+CLI (`bondforge`: `run`, `price`, `bench`, `report`, `gen`, `invariants`). `make run` (`.\scripts\run.ps1`) builds Docker, writing six artifacts in `artifacts/` (see README), including offline `report.html`.
 
 ## 4. System Architecture & Technical Approach
 
@@ -36,7 +36,7 @@ Typer CLI (`bondforge`: `run`, `price`, `bench`, `report`, `gen`, `invariants`).
 
 ## 6. Empirical Benchmarks
 
-Env: `Windows-11-10.0.26200-SP0`, 28-core Intel64, Python `3.12.16`, NumPy `2.5.5`:
+Env: `Windows-11-10.0.26200-SP0`, 28-core, Python `3.12.16`, NumPy `2.5.5`:
 
 | Metric | Value | Source |
 | :--- | :--- | :--- |
@@ -50,16 +50,16 @@ Env: `Windows-11-10.0.26200-SP0`, 28-core Intel64, Python `3.12.16`, NumPy `2.5.
 
 ## 7. Trade-offs & Scalability Limits
 
-- **Decimal vs. speed:** `Decimal` costs `~880 us/bond` (`evidence/benchmarks.json`); cached `float64` matrices trade `30.64 us/bond` setup for `1.51M bonds/s`.
-- **Padding vs. ragged:** Padded `(N, K)` matrices use `1514 MB` at `1M` for vectorized `np.exp`; `chunk_size` caps RAM `< 500 MB`.
-- **Smoothness vs. locality:** Fritsch-Carlson on $\ln DF$ gives $C^1$ $\ln DF$ (continuous forwards) with non-local tangents.
+- **Decimal vs. speed:** `Decimal`: `~880 us/bond` (`evidence/benchmarks.json`); cached `float64` matrices trade `30.64 us/bond` setup for `1.51M bonds/s`.
+- **Padding vs. ragged:** Padded `(N, K)` uses `1514 MB` at `1M` for vectorized `np.exp`; `chunk_size` caps RAM `< 500 MB`.
+- **Smoothness vs. locality:** Fritsch-Carlson gives $C^1$ $\ln DF$ (continuous forwards) with non-local tangents.
 - **Deterministic YTW vs. stochastic:** Avoids lattice overhead for deterministic option schedules.
-- **10x bottleneck & remedy:** At 10M bonds, Python schedule setup (`~30 us/bond`) dominates; streaming Parquet chunks into a mmap cache and C/Rust SIMD removes it.
+- **10x bottleneck:** At 10M bonds, Python schedule setup (`~30 us/bond`) dominates; streaming Parquet into mmap cache + C/Rust SIMD fixes it.
 
 ## 8. AI Assistance Audit Log
 
 Tools: **Google Antigravity** (Gemini 3.1 Pro) and **Claude** (planning/review). Caught errors (`docs/AI_AUDIT_LOG.md`):
 
-1. **Docker bind-mount UID mismatch:** Passed on Windows, failed CI `e2e` on Linux (`PermissionError`); fixed via `--user` UID/GID mapping and `OSError` exit `2`.
-2. **QuantLib oracle narrowing:** Labelled `1.67` price gaps `"pass"` with an observed bound; replaced with `ActualActual.ISMA` yield DC and exact dirty-price/duration identities (`~1e-12`).
+1. **Docker UID mismatch:** Passed on Windows, failed CI `e2e` on Linux (`PermissionError`); fixed via `--user` UID/GID and `OSError` exit `2`.
+2. **QuantLib oracle narrowing:** Labelled `1.67` price gaps `"pass"` with observed bound; replaced with `ActualActual.ISMA` yield DC and exact dirty-price/duration identities (`~1e-12`).
 3. **Planning errors:** Proposed 364-day T-bill basis (fixed to `ACT/365F`, RBI primer) and log-normal DGP without constant elasticity (fixed to Pareto-grid DGP).
