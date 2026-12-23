@@ -1,6 +1,8 @@
-# Emaar Sukuk Limited Trust Certificates — Series 4
-# Public instrument terms; pricing quote is stored separately with its source/date.
-# Terms verified against Nasdaq Dubai listing and DFSA final terms.
+# Emaar Sukuk Limited Trust Certificates — Series 4 (ISIN XS2052469165)
+# Valuation-period term sheet for the remaining coupon stream.
+# Nasdaq Dubai is used as the primary source for the next distribution and maturity dates.
+# The schedule anchor below follows the 17th-of-month coupon cycle; it is not a claim
+# that the legal issue date was 17-Sep-2019. See data/case_studies/README.md for source conflicts.
 issuer: "Emaar Sukuk Limited"
 isin: "XS2052469165"
 currency: "USD"
@@ -12,10 +14,10 @@ coupon_rate: "0.03875"
 frequency: "semi-annual"
 day_count: "30/360"
 business_day_convention: "following"
-calendar: "US_NYSE"
+calendar: "NONE"
 end_of_month: false
 stub_type: "none"
 settlement_lag: 2
 record_date_days: 0
 illustrative: false
-notes: "Actual publicly listed USD Sukuk. Nasdaq Dubai reports 3.875% fixed, semi-annual, 30/360, next distribution 17-Mar-2027, maturity 17-Sep-2029. US_NYSE calendar in this repository is illustrative only; schedule dates must be cross-checked against the final terms/payment-date rules before treating output as official."
+notes: "Valuation-period schedule based on Nasdaq Dubai listing: 3.875% fixed, semi-annual, 30/360, next distribution 17-Mar-2027, maturity 17-Sep-2029. issue_date is the schedule-cycle anchor. NONE is BondForge's weekend-only calendar; public holidays and legal payment-date adjustments require confirmation from the final pricing supplement."
