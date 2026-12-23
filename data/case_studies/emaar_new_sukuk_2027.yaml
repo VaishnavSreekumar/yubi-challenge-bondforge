@@ -1,0 +1,20 @@
+# Hypothetical Emaar 5-year Sukuk issue for a book-building simulation only.
+# All terms are invented for training; this is not an issued security or a financing proposal.
+issuer: "Emaar Sukuk Limited (hypothetical new issue)"
+isin: "ILLUSTRATIVE-EMAAR-2027"
+currency: "USD"
+face_value: "1000"
+issue_date: 2027-01-15
+maturity_date: 2032-01-15
+coupon_type: "fixed"
+coupon_rate: "0.055"
+frequency: "semi-annual"
+day_count: "30/360"
+business_day_convention: "following"
+calendar: "NONE"
+end_of_month: false
+stub_type: "none"
+settlement_lag: 2
+record_date_days: 0
+illustrative: true
+notes: "Hypothetical training term sheet. Demand data are synthetic. Calendar NONE is weekend-only; no contractual holiday schedule exists for this illustrative issue."
