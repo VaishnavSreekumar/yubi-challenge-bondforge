@@ -1,0 +1,21 @@
+# Emaar Sukuk Limited Trust Certificates — Series 4
+# Public instrument terms; pricing quote is stored separately with its source/date.
+# Terms verified against Nasdaq Dubai listing and DFSA final terms.
+issuer: "Emaar Sukuk Limited"
+isin: "XS2052469165"
+currency: "USD"
+face_value: "1000"
+issue_date: 2019-09-17
+maturity_date: 2029-09-17
+coupon_type: "fixed"
+coupon_rate: "0.03875"
+frequency: "semi-annual"
+day_count: "30/360"
+business_day_convention: "following"
+calendar: "US_NYSE"
+end_of_month: false
+stub_type: "none"
+settlement_lag: 2
+record_date_days: 0
+illustrative: false
+notes: "Actual publicly listed USD Sukuk. Nasdaq Dubai reports 3.875% fixed, semi-annual, 30/360, next distribution 17-Mar-2027, maturity 17-Sep-2029. US_NYSE calendar in this repository is illustrative only; schedule dates must be cross-checked against the final terms/payment-date rules before treating output as official."
