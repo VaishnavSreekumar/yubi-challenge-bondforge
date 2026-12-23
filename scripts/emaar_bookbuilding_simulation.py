@@ -128,7 +128,7 @@ def main() -> None:
         f"{Decimal(clearing['yield_pct']):.4f}% "
         f"at {Decimal(clearing['book_cover']):.2f}x book cover"
     )
-    print("BondForge clean price: " f"{Decimal(clearing['issue_price_per_100']):.6f} per 100")
+    print(f"BondForge clean price: {Decimal(clearing['issue_price_per_100']):.6f} per 100")
     print(
         "Net proceeds after 1% fees: "
         f"USD {Decimal(clearing['net_proceeds_after_1pct_fee_usd_mn']):.3f}m"
