@@ -1,7 +1,7 @@
 # Hypothetical Emaar 5-year Sukuk issue for a book-building simulation only.
 # All terms are invented for training; this is not an issued security or a financing proposal.
 issuer: "Emaar Sukuk Limited (hypothetical new issue)"
-isin: "ILLUSTRATIVE-EMAAR-2027"
+isin: "ZZ0000000002"
 currency: "USD"
 face_value: "1000"
 issue_date: 2027-01-15
@@ -17,4 +17,4 @@ stub_type: "none"
 settlement_lag: 2
 record_date_days: 0
 illustrative: true
-notes: "Hypothetical training term sheet. Demand data are synthetic. Calendar NONE is weekend-only; no contractual holiday schedule exists for this illustrative issue."
+notes: "Hypothetical training term sheet only. ZZ0000000002 is a syntactically valid placeholder, not an allocated or tradable ISIN. Demand data are synthetic. Calendar NONE is weekend-only; no contractual holiday schedule exists for this illustrative issue."
