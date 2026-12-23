@@ -1,8 +1,6 @@
 # Emaar Sukuk Limited Trust Certificates — Series 4 (ISIN XS2052469165)
-# Valuation-period term sheet for the remaining coupon stream.
-# Nasdaq Dubai is used as the primary source for the next distribution and maturity dates.
-# The schedule anchor below follows the 17th-of-month coupon cycle; it is not a claim
-# that the legal issue date was 17-Sep-2019. See data/case_studies/README.md for source conflicts.
+# Remaining coupon stream based on the signed DFSA Final Terms and Nasdaq Dubai listing.
+# Emaar Sukuk Limited is issuer; Emaar Properties PJSC is named Buyer, Obligor and Lessee.
 issuer: "Emaar Sukuk Limited"
 isin: "XS2052469165"
 currency: "USD"
@@ -20,4 +18,4 @@ stub_type: "none"
 settlement_lag: 2
 record_date_days: 0
 illustrative: false
-notes: "Valuation-period schedule based on Nasdaq Dubai listing: 3.875% fixed, semi-annual, 30/360, next distribution 17-Mar-2027, maturity 17-Sep-2029. issue_date is the schedule-cycle anchor. NONE is BondForge's weekend-only calendar; public holidays and legal payment-date adjustments require confirmation from the final pricing supplement."
+notes: "Signed DFSA Final Terms confirm issue 17-Sep-2019, maturity 17-Sep-2029, Emaar Properties PJSC as Buyer/Obligor/Lessee, 3.875% fixed distributions payable semi-annually on 17 March and 17 September, 30/360 and London as an additional financial centre. Calendar NONE is weekend-only and does not encode London bank holidays; adjusted dates are model assumptions pending full contractual-calendar implementation."
