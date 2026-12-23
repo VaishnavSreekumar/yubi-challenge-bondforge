@@ -56,3 +56,18 @@ For the optional QuantLib oracle tests, restore the optional group first:
 uv sync --frozen --group test-oracle
 uv run pytest tests/oracle -m oracle
 ```
+
+
+## Verification results supplied from the local Windows environment
+
+The user reported the following successful test runs on the case-study branch:
+
+| Command | Result |
+|---|---:|
+| `uv run pytest -m "not oracle and not stress"` | 133 passed; 3 deselected; 69.44 seconds |
+| `uv sync --frozen --group test-oracle` | Installed QuantLib 1.44 |
+| `uv run pytest tests/oracle -m oracle -v` | 16 passed; 36.13 seconds |
+
+**Combined result: 149 passed, 3 deselected.** The deselected tests are marked separately as oracle or stress tests; the separate QuantLib oracle suite was then run and passed.
+
+These results are reported from the user's local execution. They are not a GitHub Actions run and do not claim that stress tests, lint, formatting, mypy, or the full `make verify` target have passed.
