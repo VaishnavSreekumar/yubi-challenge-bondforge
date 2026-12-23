@@ -75,7 +75,7 @@ The script writes `artifacts/emaar_sukuk_case_study.json`, including solved YTM,
 
 ## Corporate credit, liability management and funding strategy extension
 
-The broader Emaar credit workbook uses the 30-Sep-2026 interim financial statements and an indicative Dubai Islamic Bank Sukuk list dated 11-Dec-2026. It adds a debt maturity / liquidity bridge, 2026E–2028E credit forecast, FY2027–FY2031 funding-needs scenarios, a Series 4 partial-tender screen, a like-for-like refinancing comparison, an Aldar peer screen and rate / sales sensitivities.
+The broader Emaar credit workbook uses the 30-Sep-2026 interim financial statements and an indicative Dubai Islamic Bank Sukuk list dated 22-Dec-2026. The 22-Dec list shows Series 4 (XS2052469165) at DIB buy 94.50 / sell 97.25, with indicative yields of 6.09% / 4.96%; these are dealer indications, not executed trades or an issuer tender offer. It adds a debt maturity / liquidity bridge, 2026E–2028E credit forecast, FY2027–FY2031 funding-needs scenarios, a Series 4 partial-tender screen, a like-for-like refinancing comparison, an Aldar peer screen and rate / sales sensitivities.
 
 Workbook-only scenario assumptions are explicitly labelled as illustrative. In particular, tender prices and costs, cash yield, funding alternatives, development / land outlays, future dividends, forecast growth and downside cash conversion are not company guidance or firm market quotes. Customer-advance escrow is excluded from the model-defined adjusted liquidity proxy; time deposits over three months are not treated as same-day cash.
 
