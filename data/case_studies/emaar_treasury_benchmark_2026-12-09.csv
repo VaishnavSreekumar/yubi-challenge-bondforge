@@ -1,0 +1,7 @@
+# Source: U.S. Treasury daily par yield curve; valuation date 2026-12-09.
+# Treasury data points are par yields, not zero rates. Use only for indicative G-spread after maturity interpolation.
+date,tenor_years,par_yield
+2026-12-09,2,0.0479
+2026-12-09,5,0.0480
+2026-12-09,7,0.0486
+2026-12-09,10,0.0495
