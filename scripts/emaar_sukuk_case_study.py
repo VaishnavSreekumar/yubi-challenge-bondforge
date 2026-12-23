@@ -105,6 +105,22 @@ def main() -> None:
             "bid_clean_price_pct": str(clean_price_pct),
             "vendor_bid_ytm_pct": str(vendor_ytm * Decimal(100)),
         },
+        "contractual_structure": {
+            "issuer_trustee_seller_lessor": "Emaar Sukuk Limited",
+            "buyer_obligor_lessee": "Emaar Properties PJSC",
+            "issue_date": sheet.issue_date.isoformat(),
+            "maturity_date": sheet.maturity_date.isoformat(),
+            "coupon_rate_pct": str(sheet.coupon_rate * Decimal(100)) if sheet.coupon_rate is not None else None,
+            "payment_frequency": sheet.frequency.value,
+            "day_count": sheet.day_count.value,
+            "additional_financial_centre": "London",
+        },
+        "financial_covenants": {
+            "net_indebtedness_to_total_equity": "not greater than 1.5:1",
+            "consolidated_ebitda_to_net_finance_charges_payable": "not less than 1.5:1",
+            "source": "Signed DFSA Final Terms, Part A, item 31(a)-(b)",
+            "warning": "The case-study engine does not calculate legal covenant compliance; the base prospectus definitions and permitted adjustments must be applied separately.",
+        },
         "bondforge_results": {
             "solved_ytm_pct": str(solved.ytm * Decimal(100)),
             "solver_method": solved.method,
@@ -132,12 +148,13 @@ def main() -> None:
         },
         "cash_flows": future_cash_flows,
         "methodology_limitations": [
-            "Nasdaq Dubai listing is used for 17-Sep-2029 maturity, 17-Mar-2027 next distribution, 3.875% coupon, semi-annual frequency and 30/360.",
-            "Public sources conflict by one day on issue/maturity dates and on 30/360 versus 30E/360; confirm the final pricing supplement before treating the schedule as contractual.",
-            "The term-sheet issue_date is a coupon-cycle anchor for generating the remaining coupon schedule, not a verified statement of the original legal issue date.",
-            "BondForge NONE calendar is weekend-only and does not contain official New York or London bank holidays.",
+            "The signed DFSA Final Terms and Nasdaq Dubai listing confirm the 17-Sep-2019 issue date, 17-Sep-2029 maturity, 3.875% fixed semi-annual distributions, 17 March / 17 September payment dates and 30/360 day count.",
+            "A third-party FSM Global factsheet displays 16 September dates; the signed DFSA Final Terms and Nasdaq Dubai listing are treated as primary sources.",
+            "The Final Terms specify London as an additional financial centre. BondForge NONE calendar is weekend-only and does not include London bank holidays; contractual adjusted payment dates require a fully specified calendar and business-day rule.",
+            "Emaar Properties PJSC is named as Buyer, Obligor and Lessee in the Final Terms. The instrument is issued by Emaar Sukuk Limited; understand the transaction-document recourse and limited-recourse trust structure before describing legal credit support.",
             "The quote is an indicative vendor bid, not an executed trade or official exchange closing price.",
             "Settlement date is assumed T+2 for this exercise.",
+            "The financial covenant thresholds are included in the output, but this script does not determine covenant compliance.",
         ],
     }
 
