@@ -28,7 +28,10 @@ OUTPUT_FILE = ROOT / "artifacts" / "emaar_sukuk_case_study.json"
 def read_csv_without_comments(path: Path) -> list[dict[str, str]]:
     """Read a case-study CSV while ignoring leading documentation comment lines."""
     with path.open("r", encoding="utf-8", newline="") as handle:
-        return list(csv.DictReader(line for line in handle if not line.lstrip().startswith("#")))
+        records = (
+            line for line in handle if not line.lstrip().startswith("#")
+        )
+        return list(csv.DictReader(records))
 
 
 def add_years(value: date, years: int) -> date:
@@ -58,7 +61,9 @@ def main() -> None:
 
     sheet = load_term_sheet(TERM_SHEET)
     if sheet.isin != quote["isin"]:
-        raise ValueError(f"Term-sheet ISIN {sheet.isin} does not match quote ISIN {quote['isin']}")
+        raise ValueError(
+            f"Term-sheet ISIN {sheet.isin} does not match quote ISIN {quote['isin']}"
+        )
 
     calendars = load_calendar_registry(CALENDARS_DIR)
     calendar = calendars.get(sheet.calendar)
@@ -80,6 +85,11 @@ def main() -> None:
 
     benchmark_at_maturity = interpolate_yield_curve(treasury_points, sheet.maturity_date)
     spread = g_spread(sheet, solved.ytm, treasury_points)
+    coupon_rate_pct = (
+        str(sheet.coupon_rate * Decimal(100))
+        if sheet.coupon_rate is not None
+        else None
+    )
 
     future_cash_flows = [
         {
@@ -93,13 +103,58 @@ def main() -> None:
         if (flow.unadjusted_end or flow.accrual_end) > settlement_date
     ]
 
+    treasury_inputs = [
+        {
+            "tenor_years": int(row["tenor_years"]),
+            "par_yield_pct": str(as_decimal(row["par_yield"]) * Decimal(100)),
+        }
+        for row in treasury_rows
+    ]
+
+    methodology_limitations = [
+        (
+            "The signed DFSA Final Terms and Nasdaq Dubai listing confirm the "
+            "17-Sep-2019 issue date, 17-Sep-2029 maturity, 3.875% fixed "
+            "semi-annual distributions, 17 March / 17 September payment dates "
+            "and 30/360 day count."
+        ),
+        (
+            "A third-party FSM Global factsheet displays 16 September dates; "
+            "the signed DFSA Final Terms and Nasdaq Dubai listing are treated "
+            "as primary sources."
+        ),
+        (
+            "The Final Terms specify London as an additional financial centre. "
+            "BondForge NONE calendar is weekend-only and does not include "
+            "London bank holidays; contractual adjusted payment dates require "
+            "a fully specified calendar and business-day rule."
+        ),
+        (
+            "Emaar Properties PJSC is named as Buyer, Obligor and Lessee in "
+            "the Final Terms. The instrument is issued by Emaar Sukuk Limited; "
+            "understand the transaction-document recourse and limited-recourse "
+            "trust structure before describing legal credit support."
+        ),
+        (
+            "The quote is an indicative vendor bid, not an executed trade or "
+            "official exchange closing price."
+        ),
+        "Settlement date is assumed T+2 for this exercise.",
+        (
+            "The financial covenant thresholds are included in the output, "
+            "but this script does not determine covenant compliance."
+        ),
+    ]
+
     payload: dict[str, Any] = {
         "case_study": "Emaar Sukuk Limited Trust Certificates Series 4",
         "isin": sheet.isin,
         "currency": sheet.currency,
         "quote_date": quote_date.isoformat(),
         "settlement_date": settlement_date.isoformat(),
-        "settlement_assumption": "T+2 assumed; not explicitly supplied by quote source",
+        "settlement_assumption": (
+            "T+2 assumed; not explicitly supplied by quote source"
+        ),
         "source_quote": {
             "source": quote["source"],
             "bid_clean_price_pct": str(clean_price_pct),
@@ -110,16 +165,22 @@ def main() -> None:
             "buyer_obligor_lessee": "Emaar Properties PJSC",
             "issue_date": sheet.issue_date.isoformat(),
             "maturity_date": sheet.maturity_date.isoformat(),
-            "coupon_rate_pct": str(sheet.coupon_rate * Decimal(100)) if sheet.coupon_rate is not None else None,
+            "coupon_rate_pct": coupon_rate_pct,
             "payment_frequency": sheet.frequency.value,
             "day_count": sheet.day_count.value,
             "additional_financial_centre": "London",
         },
         "financial_covenants": {
             "net_indebtedness_to_total_equity": "not greater than 1.5:1",
-            "consolidated_ebitda_to_net_finance_charges_payable": "not less than 1.5:1",
+            "consolidated_ebitda_to_net_finance_charges_payable": (
+                "not less than 1.5:1"
+            ),
             "source": "Signed DFSA Final Terms, Part A, item 31(a)-(b)",
-            "warning": "The case-study engine does not calculate legal covenant compliance; the base prospectus definitions and permitted adjustments must be applied separately.",
+            "warning": (
+                "The case-study engine does not calculate legal covenant "
+                "compliance; the base prospectus definitions and permitted "
+                "adjustments must be applied separately."
+            ),
         },
         "bondforge_results": {
             "solved_ytm_pct": str(solved.ytm * Decimal(100)),
@@ -138,32 +199,32 @@ def main() -> None:
         "treasury_benchmark": {
             "source": "U.S. Treasury Daily Treasury Par Yield Curve Rates",
             "date": quote_date.isoformat(),
-            "inputs": [
-                {"tenor_years": int(row["tenor_years"]), "par_yield_pct": str(as_decimal(row["par_yield"]) * Decimal(100))}
-                for row in treasury_rows
-            ],
-            "interpolated_maturity_par_yield_pct": str(benchmark_at_maturity * Decimal(100)),
+            "inputs": treasury_inputs,
+            "interpolated_maturity_par_yield_pct": str(
+                benchmark_at_maturity * Decimal(100)
+            ),
             "indicative_g_spread_bps": str(spread * Decimal(10000)),
-            "warning": "Treasury inputs are par CMT yields, not zero-coupon spot rates; this is a G-spread proxy, not a Z-spread.",
+            "warning": (
+                "Treasury inputs are par CMT yields, not zero-coupon spot rates; "
+                "this is a G-spread proxy, not a Z-spread."
+            ),
         },
         "cash_flows": future_cash_flows,
-        "methodology_limitations": [
-            "The signed DFSA Final Terms and Nasdaq Dubai listing confirm the 17-Sep-2019 issue date, 17-Sep-2029 maturity, 3.875% fixed semi-annual distributions, 17 March / 17 September payment dates and 30/360 day count.",
-            "A third-party FSM Global factsheet displays 16 September dates; the signed DFSA Final Terms and Nasdaq Dubai listing are treated as primary sources.",
-            "The Final Terms specify London as an additional financial centre. BondForge NONE calendar is weekend-only and does not include London bank holidays; contractual adjusted payment dates require a fully specified calendar and business-day rule.",
-            "Emaar Properties PJSC is named as Buyer, Obligor and Lessee in the Final Terms. The instrument is issued by Emaar Sukuk Limited; understand the transaction-document recourse and limited-recourse trust structure before describing legal credit support.",
-            "The quote is an indicative vendor bid, not an executed trade or official exchange closing price.",
-            "Settlement date is assumed T+2 for this exercise.",
-            "The financial covenant thresholds are included in the output, but this script does not determine covenant compliance.",
-        ],
+        "methodology_limitations": methodology_limitations,
     }
 
     OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT_FILE.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    OUTPUT_FILE.write_text(
+        json.dumps(payload, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
     print(f"Wrote {OUTPUT_FILE.relative_to(ROOT)}")
     print(f"BondForge YTM: {solved.ytm * Decimal(100):.6f}%")
     print(f"Vendor bid YTM: {vendor_ytm * Decimal(100):.6f}%")
-    print(f"Interpolated Treasury par yield: {benchmark_at_maturity * Decimal(100):.6f}%")
+    print(
+        "Interpolated Treasury par yield: "
+        f"{benchmark_at_maturity * Decimal(100):.6f}%"
+    )
     print(f"Indicative G-spread: {spread * Decimal(10000):.2f} bps")
     print(f"Modified duration: {risk.modified_duration:.6f}")
     print(f"DV01 (per USD {sheet.face_value} face): {risk.dv01:.6f}")
