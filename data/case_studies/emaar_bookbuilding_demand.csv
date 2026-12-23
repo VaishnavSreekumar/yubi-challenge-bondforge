@@ -1,0 +1,7 @@
+# Synthetic training demand, not investor indications; USD millions.
+yield_pct,sovereign_wealth,asset_managers,banks_private_banks,islamic_funds
+0.0525,75,80,65,130
+0.0550,120,130,100,200
+0.0575,180,220,160,290
+0.0600,220,280,210,390
+0.0625,260,340,260,440
