@@ -49,6 +49,10 @@ def main() -> None:
         raise ValueError(f"Calendar {sheet.calendar!r} is not registered")
 
     cash_flows = build_cash_flows(sheet, calendar)
+    coupon_rate = sheet.coupon_rate
+    if coupon_rate is None:
+        raise ValueError("The illustrative Sukuk term sheet must define a coupon rate")
+
     outcomes: list[dict[str, Any]] = []
 
     for row in rows:
@@ -96,7 +100,7 @@ def main() -> None:
         "term_sheet": {
             "issue_date": sheet.issue_date.isoformat(),
             "maturity_date": sheet.maturity_date.isoformat(),
-            "coupon_rate_pct": str(sheet.coupon_rate * Decimal("100")),
+            "coupon_rate_pct": str(coupon_rate * Decimal("100")),
             "frequency": sheet.frequency.value,
             "day_count": sheet.day_count.value,
         },
