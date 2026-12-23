@@ -1,7 +1,8 @@
-# Source: U.S. Treasury daily par yield curve; valuation date 2026-12-09.
-# Treasury data points are par yields, not zero rates. Use only for indicative G-spread after maturity interpolation.
+# Source: U.S. Treasury Daily Treasury Par Yield Curve Rates, 2026-12-09.
+# URL: https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?page=0&type=daily_treasury_yield_curve
+# These are par CMT yields, NOT zero-coupon spot rates. They support an indicative G-spread proxy only.
+# Fixed Treasury maturities: 2Y and 3Y bracket the bond's remaining term; 5Y is retained as context.
 date,tenor_years,par_yield
-2026-12-09,2,0.0479
-2026-12-09,5,0.0480
-2026-12-09,7,0.0486
-2026-12-09,10,0.0495
+2026-12-09,2,0.0478
+2026-12-09,3,0.0474
+2026-12-09,5,0.0478
