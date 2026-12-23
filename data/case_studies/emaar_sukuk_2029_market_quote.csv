@@ -1,5 +1,6 @@
-# SOURCE: Bondfish market snapshot dated 2026-12-09.
-# The quoted bid/ask yields and prices are indicative vendor observations, not exchange-executed trades.
-# BondForge input uses bid-side clean price to estimate issuer-side secondary-market yield.
+# SOURCE: Bondfish indicative market snapshot dated 2026-12-09 (https://bondfish.com/en/bonds/XS2052469165).
+# Bid-side observation selected: clean price 95.51; bid yield 5.64%. Ask: 95.61 / 5.60%.
+# Settlement date 2026-12-11 is a T+2 modelling assumption, not a vendor-reported settlement.
+# This is an indicative dealer/vendor observation, not an executed trade or official exchange close.
 isin,quote_date,settlement_date,clean_price,yield_to_maturity,currency,source
-XS2052469165,2026-12-09,2026-12-11,95.5100,0.0564,USD,Bondfish indicative bid snapshot 2026-12-09
+XS2052469165,2026-12-09,2026-12-11,95.5100,0.0564,USD,Bondfish indicative bid snapshot 2026-12-09; T+2 settlement assumed
