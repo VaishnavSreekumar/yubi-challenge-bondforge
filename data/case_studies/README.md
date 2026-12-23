@@ -71,3 +71,26 @@ From the repository root:
     uv run python scripts/emaar_sukuk_case_study.py
 
 The script writes `artifacts/emaar_sukuk_case_study.json`, including solved YTM, repricing check, accrued interest, duration, DV01, convexity, coupon cash flows and indicative G-spread.
+
+
+## Corporate credit, liability management and funding strategy extension
+
+The broader Emaar credit workbook uses the 30-Sep-2026 interim financial statements and an indicative Dubai Islamic Bank Sukuk list dated 11-Dec-2026. It adds a debt maturity / liquidity bridge, 2026E–2028E credit forecast, FY2027–FY2031 funding-needs scenarios, a Series 4 partial-tender screen, a like-for-like refinancing comparison, an Aldar peer screen and rate / sales sensitivities.
+
+Workbook-only scenario assumptions are explicitly labelled as illustrative. In particular, tender prices and costs, cash yield, funding alternatives, development / land outlays, future dividends, forecast growth and downside cash conversion are not company guidance or firm market quotes. Customer-advance escrow is excluded from the model-defined adjusted liquidity proxy; time deposits over three months are not treated as same-day cash.
+
+### Synthetic new-issue book-building demonstration
+
+The additional files:
+- \`emaar_new_sukuk_2027.yaml\`: hypothetical 5-year USD Sukuk terms.
+- \`emaar_bookbuilding_demand.csv\`: synthetic demand by investor category and yield point.
+- \`scripts/emaar_bookbuilding_simulation.py\`: prices each yield point with BondForge and selects the lowest yield meeting the 1.50x coverage threshold.
+- \`BOOKBUILDING_RESULTS.md\`: describes the scenario and limitations.
+
+Run the original and additional scripts from the repository root:
+
+    uv sync --frozen
+    uv run python scripts/emaar_sukuk_case_study.py
+    uv run python scripts/emaar_bookbuilding_simulation.py
+
+All investor-type demand in the book-building file is synthetic training data. It is not actual investor interest, orders, market soundings or a live syndicate book. The issue terms and financing alternatives are hypothetical.
